@@ -29,6 +29,17 @@ const listUsersQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional(),
 });
 
+const listAuditLogsQuerySchema = z.object({
+  action: z.string().trim().max(80).optional(),
+  targetModel: z.string().trim().max(80).optional(),
+  actorRole: z.string().trim().max(40).optional(),
+  actorId: objectIdSchema.optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+});
+
 const managementContactCreateSchema = z.object({
   title: z.string().trim().min(2, 'Title is required').max(120),
   name: z.string().trim().min(2, 'Name is required').max(120),
@@ -84,6 +95,7 @@ module.exports = {
   changeRoleSchema,
   changeStatusSchema,
   listUsersQuerySchema,
+  listAuditLogsQuerySchema,
   managementContactCreateSchema,
   managementContactUpdateSchema,
   listContactsQuerySchema,

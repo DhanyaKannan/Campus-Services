@@ -33,6 +33,48 @@ export default function DashboardPage() {
       roles: ['warden', 'staff', 'admin'],
     },
     {
+      to: '/complaints',
+      title: t('dashboard.cards.complaintsTitle'),
+      desc: t('dashboard.cards.complaintsDesc'),
+      icon: ClipboardList,
+      roles: ['student'],
+    },
+    {
+      to: '/complaints/queue',
+      title: t('nav.complaintQueue'),
+      desc: t('dashboard.cards.complaintQueueDesc'),
+      icon: ClipboardList,
+      roles: ['warden', 'admin'],
+    },
+    {
+      to: '/food',
+      title: t('dashboard.cards.foodRescueTitle'),
+      desc: t('dashboard.cards.foodRescueDesc'),
+      icon: Utensils,
+      roles: ['student', 'warden', 'staff', 'admin'],
+    },
+    {
+      to: '/vendors',
+      title: t('dashboard.cards.vendorsTitle'),
+      desc: t('dashboard.cards.vendorsDesc'),
+      icon: Sparkles,
+      roles: ['student', 'warden', 'staff', 'admin'],
+    },
+    {
+      to: '/freelancers',
+      title: t('dashboard.cards.freelancersTitle'),
+      desc: t('dashboard.cards.freelancersDesc'),
+      icon: Briefcase,
+      roles: ['student', 'warden', 'staff', 'admin'],
+    },
+    {
+      to: '/admin/console',
+      title: t('dashboard.cards.adminConsoleTitle'),
+      desc: t('dashboard.cards.adminConsoleDesc'),
+      icon: Users,
+      roles: ['admin'],
+    },
+    {
       to: '/admin/users',
       title: t('dashboard.cards.usersTitle'),
       desc: t('dashboard.cards.usersDesc'),
@@ -41,28 +83,7 @@ export default function DashboardPage() {
     },
   ].filter((c) => user && c.roles.includes(user.role));
 
-  const upcomingCards = [
-    {
-      title: t('dashboard.cards.complaintsTitle'),
-      desc: t('dashboard.cards.complaintsDesc'),
-      icon: ClipboardList,
-    },
-    {
-      title: t('dashboard.cards.foodRescueTitle'),
-      desc: t('dashboard.cards.foodRescueDesc'),
-      icon: Utensils,
-    },
-    {
-      title: t('dashboard.cards.vendorsTitle'),
-      desc: t('dashboard.cards.vendorsDesc'),
-      icon: Sparkles,
-    },
-    {
-      title: t('dashboard.cards.freelancersTitle'),
-      desc: t('dashboard.cards.freelancersDesc'),
-      icon: Briefcase,
-    },
-  ];
+  const upcomingCards = [];
 
   return (
     <div className="space-y-8">
@@ -118,35 +139,37 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="space-y-4">
-        <h3 className="text-base font-bold text-slate-800">{t('dashboard.upcomingModules')}</h3>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {upcomingCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.title}
-                className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-base font-semibold text-slate-800">{card.title}</h4>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                        {t('dashboard.comingSoon')}
-                      </span>
+      {upcomingCards.length > 0 && (
+        <section className="space-y-4">
+          <h3 className="text-base font-bold text-slate-800">{t('dashboard.upcomingModules')}</h3>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {upcomingCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.title}
+                  className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <p className="mt-1 text-sm text-slate-500">{card.desc}</p>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-base font-semibold text-slate-800">{card.title}</h4>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                          {t('dashboard.comingSoon')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-500">{card.desc}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

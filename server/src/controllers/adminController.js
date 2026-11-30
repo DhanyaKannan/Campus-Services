@@ -2,6 +2,13 @@ const ApiError = require('../utils/ApiError');
 const { User } = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const LoginAttempt = require('../models/LoginAttempt');
+const AuditLog = require('../models/AuditLog');
+const { MaintenanceWorker, WORKER_TRADES } = require('../models/MaintenanceWorker');
+const { Complaint, UNRESOLVED_STATUSES } = require('../models/Complaint');
+const { EventVendor } = require('../models/EventVendor');
+const { FreelancerProfile } = require('../models/FreelancerProfile');
+const { getFoodRescueAnalytics } = require('../services/foodRescueService');
+const { OVERDUE_HOURS } = require('../services/complaintService');
 const { recordAuditLog, getClientIp } = require('../utils/audit');
 const { sendResponse, parsePagination, buildPaginationMeta, asyncHandler } = require('../utils/response');
 const { escapeRegex } = require('../utils/regex');
@@ -161,9 +168,118 @@ const unlockUser = asyncHandler(async (req, res) => {
   });
 });
 
+const getAnalytics = asyncHandler(async (_req, res) => {
+  const now = new Date();
+  const overdueCutoff = new Date(now.getTime() - OVERDUE_HOURS * 60 * 60 * 1000);
+
+  const [
+    complaintTotal,
+    complaintOpen,
+    complaintInProgress,
+    complaintResolved,
+    complaintOverdue,
+    resolutionAvgAgg,
+    foodRescue,
+    pendingWorkers,
+    pendingVendors,
+    pendingFreelancers,
+    tradeAgg,
+  ] = await Promise.all([
+    Complaint.countDocuments({}),
+    Complaint.countDocuments({ status: { $in: ['open', 'reopened'] } }),
+    Complaint.countDocuments({ status: { $in: ['assigned', 'in_progress'] } }),
+    Complaint.countDocuments({ status: { $in: ['resolved', 'closed'] } }),
+    Complaint.countDocuments({
+      status: { $in: UNRESOLVED_STATUSES },
+      createdAt: { $lte: overdueCutoff },
+    }),
+    Complaint.aggregate([
+      { $match: { resolvedAt: { $ne: null } } },
+      {
+        $group: {
+          _id: null,
+          avgMs: { $avg: { $subtract: ['$resolvedAt', '$createdAt'] } },
+        },
+      },
+    ]),
+    getFoodRescueAnalytics(),
+    MaintenanceWorker.countDocuments({ isVerified: false }),
+    EventVendor.countDocuments({ isVerified: false }),
+    FreelancerProfile.countDocuments({ isVerified: false, isSuspended: false }),
+    MaintenanceWorker.aggregate([
+      { $group: { _id: '$trade', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const avgMs = resolutionAvgAgg[0]?.avgMs || 0;
+  const averageResolutionHours = avgMs > 0 ? Number((avgMs / (1000 * 60 * 60)).toFixed(2)) : 0;
+
+  const tradeCountMap = new Map(tradeAgg.map((t) => [t._id, t.count]));
+  const countsPerTrade = WORKER_TRADES.reduce((acc, trade) => {
+    acc[trade] = tradeCountMap.get(trade) || 0;
+    return acc;
+  }, {});
+
+  return sendResponse(res, {
+    data: {
+      analytics: {
+        complaints: {
+          total: complaintTotal,
+          open: complaintOpen,
+          inProgress: complaintInProgress,
+          resolved: complaintResolved,
+          overdue: complaintOverdue,
+          averageResolutionHours,
+        },
+        foodRescue,
+        pendingVerifications: {
+          workers: pendingWorkers,
+          vendors: pendingVendors,
+          freelancers: pendingFreelancers,
+        },
+        countsPerTrade,
+      },
+    },
+    message: 'Admin analytics fetched',
+  });
+});
+
+const listAuditLogs = asyncHandler(async (req, res) => {
+  const { action, targetModel, actorRole, actorId, from, to } = req.query;
+  const { page, limit, skip } = parsePagination(req.query);
+
+  const filter = {};
+  if (action) filter.action = new RegExp(escapeRegex(action), 'i');
+  if (targetModel) filter.targetModel = new RegExp(escapeRegex(targetModel), 'i');
+  if (actorRole) filter.actorRole = actorRole;
+  if (actorId) filter.actorId = actorId;
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) filter.createdAt.$gte = from;
+    if (to) filter.createdAt.$lte = to;
+  }
+
+  const [logs, total] = await Promise.all([
+    AuditLog.find(filter)
+      .populate('actorId', 'name email role')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    AuditLog.countDocuments(filter),
+  ]);
+
+  return sendResponse(res, {
+    data: { logs },
+    message: 'Audit logs fetched',
+    meta: buildPaginationMeta({ page, limit, total }),
+  });
+});
+
 module.exports = {
   listUsers,
   changeUserRole,
   changeUserStatus,
   unlockUser,
+  getAnalytics,
+  listAuditLogs,
 };

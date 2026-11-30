@@ -28,6 +28,15 @@ function errorHandler(err, _req, res, _next) {
     statusCode = 409;
     const fields = Object.keys(err.keyPattern || {});
     message = fields.length ? `Duplicate value for ${fields.join(', ')}` : 'Duplicate record';
+  } else if (err.name === 'MulterError') {
+    statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Each uploaded photo must be 5 MB or smaller';
+    } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'At most 3 photos may be uploaded';
+    } else {
+      message = err.message;
+    }
   } else if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
     statusCode = 401;
     message = 'Invalid or expired token';
@@ -40,7 +49,7 @@ function errorHandler(err, _req, res, _next) {
 
   res.status(statusCode).json({
     success: false,
-    data: details ? { errors: details } : null,
+    data: err.responseData || (details ? { errors: details } : null),
     message,
     meta: null,
   });

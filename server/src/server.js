@@ -1,9 +1,17 @@
 const app = require('./app');
 const { env } = require('./config/env');
 const { connectDB } = require('./config/db');
+const { startComplaintEscalationCron } = require('./services/complaintEscalationCron');
+const { startFoodRescueCron } = require('./services/foodRescueCron');
 
 async function start() {
   await connectDB();
+  // eslint-disable-next-line no-console
+  console.log('MongoDB connected successfully');
+  if (env.NODE_ENV !== 'test') {
+    startComplaintEscalationCron();
+    startFoodRescueCron();
+  }
   app.listen(env.PORT, () => {
     // eslint-disable-next-line no-console
     console.log(`Campus Services API running on port ${env.PORT} (${env.NODE_ENV})`);

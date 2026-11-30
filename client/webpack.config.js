@@ -65,12 +65,40 @@ module.exports = (_env, argv) => {
         : []),
     ],
     devtool: isProd ? 'source-map' : 'eval-cheap-module-source-map',
+    stats: 'errors-warnings',
+    infrastructureLogging: {
+      level: 'error',
+    },
+    optimization: {
+      splitChunks: {
+        chunks: 'all',
+        cacheGroups: {
+          vendors: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendors',
+            chunks: 'all',
+          },
+        },
+      },
+    },
+    performance: {
+      hints: isProd ? 'warning' : false,
+      maxAssetSize: 512000,
+      maxEntrypointSize: 700000,
+    },
     devServer: {
       port: 3000,
       hot: true,
       historyApiFallback: true,
       client: {
         overlay: true,
+        logging: 'error',
+      },
+      onListening(devServer) {
+        if (!devServer) return;
+        const { port } = devServer.server.address();
+        // eslint-disable-next-line no-console
+        console.log(`Campus Services Frontend running at http://localhost:${port}`);
       },
     },
   };

@@ -7,6 +7,7 @@ const {
   changeRoleSchema,
   changeStatusSchema,
   listUsersQuerySchema,
+  listAuditLogsQuerySchema,
 } = require('../validators/directoryValidators');
 const adminController = require('../controllers/adminController');
 
@@ -14,6 +15,8 @@ const router = express.Router();
 
 router.use(authenticate, requireRole('admin'));
 
+router.get('/analytics', adminController.getAnalytics);
+router.get('/audit-logs', validate({ query: listAuditLogsQuerySchema }), adminController.listAuditLogs);
 router.get('/users', validate({ query: listUsersQuerySchema }), adminController.listUsers);
 router.patch(
   '/users/:id/role',

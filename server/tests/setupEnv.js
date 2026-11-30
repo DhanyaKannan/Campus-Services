@@ -11,3 +11,5 @@ process.env.ALLOWED_EMAIL_DOMAINS = 'college.edu,campus.edu';
 process.env.CORS_ORIGINS = 'http://localhost:3000';
 process.env.CLIENT_URL = 'http://localhost:3000';
 process.env.STORAGE_DRIVER = 'local';
+process.env.MAX_SAFE_HOURS = '4';
+process.env.MAX_PORTIONS_PER_CLAIM = '5';

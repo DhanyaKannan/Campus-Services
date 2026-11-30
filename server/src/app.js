@@ -15,6 +15,12 @@ const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const managementContactRoutes = require('./routes/managementContactRoutes');
 const maintenanceWorkerRoutes = require('./routes/maintenanceWorkerRoutes');
+const complaintRoutes = require('./routes/complaintRoutes');
+const fileRoutes = require('./routes/fileRoutes');
+const foodPostRoutes = require('./routes/foodPostRoutes');
+const foodClaimRoutes = require('./routes/foodClaimRoutes');
+const eventVendorRoutes = require('./routes/eventVendorRoutes');
+const freelancerRoutes = require('./routes/freelancerRoutes');
 
 const app = express();
 
@@ -37,7 +43,11 @@ app.use(
 );
 
 if (env.NODE_ENV !== 'test') {
-  app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+  app.use(
+    morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev', {
+      skip: (_req, res) => env.NODE_ENV === 'development' && res.statusCode < 500,
+    })
+  );
 }
 
 app.use(express.json({ limit: '1mb' }));
@@ -65,6 +75,12 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/management-contacts', managementContactRoutes);
 app.use('/api/maintenance-workers', maintenanceWorkerRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/files', fileRoutes);
+app.use('/api/food-posts', foodPostRoutes);
+app.use('/api/food-claims', foodClaimRoutes);
+app.use('/api/event-vendors', eventVendorRoutes);
+app.use('/api/freelancers', freelancerRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

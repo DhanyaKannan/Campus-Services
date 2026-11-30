@@ -43,10 +43,7 @@ async function issueTokenPair({ user, ip, userAgent, familyId = null }) {
 
 async function registerStudent({ name, email, password, hostelBlock, phone }) {
   if (!isAllowedEmailDomain(email)) {
-    throw new ApiError(
-      403,
-      `Registration is restricted to allowed college email domains (${env.ALLOWED_EMAIL_DOMAINS.join(', ')})`
-    );
+    throw new ApiError(403, 'Invalid or unauthorized email address');
   }
 
   const existing = await User.findOne({ email });

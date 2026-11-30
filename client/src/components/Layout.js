@@ -2,13 +2,21 @@ import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  BarChart3,
+  Briefcase,
   Building2,
+  ClipboardCheck,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
   Phone,
+  PlusCircle,
   ShieldCheck,
+  Sparkles,
+  UserCheck,
   Users,
+  Utensils,
   Wrench,
   X,
 } from 'lucide-react';
@@ -41,6 +49,75 @@ export default function Layout({ children }) {
       roles: ['warden', 'staff', 'admin'],
     },
     {
+      to: '/complaints',
+      end: true,
+      label: t('nav.myComplaints'),
+      icon: ClipboardList,
+      roles: ['student'],
+    },
+    {
+      to: '/complaints/new',
+      label: t('nav.newComplaint'),
+      icon: PlusCircle,
+      roles: ['student'],
+    },
+    {
+      to: '/complaints/queue',
+      label: t('nav.complaintQueue'),
+      icon: ClipboardList,
+      roles: ['warden', 'admin'],
+    },
+    {
+      to: '/food',
+      end: true,
+      label: t('nav.foodRescue'),
+      icon: Utensils,
+      roles: ['student', 'warden', 'staff', 'admin'],
+    },
+    {
+      to: '/food/my-claims',
+      label: t('nav.myFoodClaims'),
+      icon: ClipboardCheck,
+      roles: ['student', 'staff', 'warden'],
+    },
+    {
+      to: '/food/new',
+      label: t('nav.postFood'),
+      icon: PlusCircle,
+      roles: ['warden', 'staff', 'admin'],
+    },
+    {
+      to: '/food/manage',
+      label: t('nav.manageFood'),
+      icon: ClipboardCheck,
+      roles: ['warden', 'staff', 'admin'],
+    },
+    {
+      to: '/vendors',
+      label: t('nav.eventVendors'),
+      icon: Sparkles,
+      roles: ['student', 'warden', 'staff', 'admin'],
+    },
+    {
+      to: '/freelancers',
+      end: true,
+      label: t('nav.freelancers'),
+      icon: Briefcase,
+      roles: ['student', 'warden', 'staff', 'admin'],
+    },
+    {
+      to: '/freelancers/me',
+      label: t('nav.myFreelancerProfile'),
+      icon: UserCheck,
+      roles: ['student'],
+    },
+    {
+      to: '/admin/console',
+      label: t('nav.adminConsole'),
+      icon: BarChart3,
+      roles: ['admin'],
+    },
+    {
       to: '/admin/users',
       label: t('nav.adminUsers'),
       icon: Users,
@@ -61,6 +138,7 @@ export default function Layout({ children }) {
           <NavLink
             key={item.to}
             to={item.to}
+            end={item.end}
             onClick={onClickItem}
             className={({ isActive }) =>
               `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${

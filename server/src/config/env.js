@@ -66,6 +66,8 @@ const envSchema = z
   CLIENT_URL: z.string().url().default('http://localhost:3000'),
 
   STORAGE_DRIVER: z.enum(['local', 'gridfs']).default('local'),
+  MAX_SAFE_HOURS: z.coerce.number().positive().default(4),
+  MAX_PORTIONS_PER_CLAIM: z.coerce.number().int().positive().default(5),
 
   SMTP_HOST: z.string().optional().default(''),
   SMTP_PORT: z.coerce.number().int().positive().default(587),

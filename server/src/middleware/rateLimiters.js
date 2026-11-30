@@ -53,6 +53,30 @@ const resetPasswordLimiter = createRateLimiter({
   message: 'Too many password reset attempts. Please try again later.',
 });
 
+const uploadLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Too many upload requests. Please try again later.',
+});
+
+const claimLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: 'Too many food claim requests. Please slow down and try again.',
+});
+
+const pickupVerifyLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: 'Too many pickup verification requests. Please try again later.',
+});
+
+const contactRequestLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: 'Too many contact requests. Please try again later.',
+});
+
 module.exports = {
   createRateLimiter,
   registerLimiter,
@@ -61,4 +85,8 @@ module.exports = {
   refreshLimiter,
   forgotPasswordLimiter,
   resetPasswordLimiter,
+  uploadLimiter,
+  claimLimiter,
+  pickupVerifyLimiter,
+  contactRequestLimiter,
 };
