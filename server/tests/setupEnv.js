@@ -1,0 +1,13 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = '5001';
+process.env.TRUST_PROXY = '1';
+process.env.COOKIE_SECURE = 'true';
+process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/campus_services_test';
+process.env.JWT_ACCESS_SECRET = 'test-access-secret-key-at-least-32-chars';
+process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-key-at-least-32-chars';
+process.env.JWT_ACCESS_EXPIRES_IN = '15m';
+process.env.JWT_REFRESH_EXPIRES_DAYS = '7';
+process.env.ALLOWED_EMAIL_DOMAINS = 'college.edu,campus.edu';
+process.env.CORS_ORIGINS = 'http://localhost:3000';
+process.env.CLIENT_URL = 'http://localhost:3000';
+process.env.STORAGE_DRIVER = 'local';
