@@ -31,7 +31,7 @@ const fileRecordSchema = new mongoose.Schema(
     },
     module: {
       type: String,
-      enum: ['complaint', 'food_post'],
+      enum: ['complaint', 'food_post', 'user_profile'],
       required: true,
       index: true,
     },

@@ -98,7 +98,35 @@ async function sendPasswordResetEmail({ to, name, token }) {
   return resetUrl;
 }
 
+/**
+ * Sends an urgent notice email batch using BCC so recipient addresses stay private.
+ */
+async function sendUrgentNoticeEmailBatch({ recipients, title, body }) {
+  if (!Array.isArray(recipients) || recipients.length === 0) {
+    return;
+  }
+  const transporter = getTransporter();
+  const subject = `[URGENT] ${title}`;
+  const text = `${title}\n\n${body}\n\n— Campus Services Portal`;
+
+  await transporter.sendMail({
+    from: env.SMTP_FROM,
+    to: env.SMTP_FROM,
+    bcc: recipients,
+    subject,
+    text,
+  });
+
+  if (env.NODE_ENV === 'development' || !env.SMTP_HOST) {
+    if (env.NODE_ENV !== 'test') {
+      // eslint-disable-next-line no-console
+      console.log(`[Urgent Notice Email] Batch size: ${recipients.length} | Subject: ${subject}`);
+    }
+  }
+}
+
 module.exports = {
   sendVerificationEmail,
   sendPasswordResetEmail,
+  sendUrgentNoticeEmailBatch,
 };

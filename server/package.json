@@ -7,6 +7,9 @@
     "start": "node src/server.js",
     "dev": "nodemon -q src/server.js",
     "bootstrap:admin": "node scripts/bootstrapAdmin.js",
+    "migrate:hostel-scope": "node scripts/migrateHostelScope.js",
+    "seed": "node scripts/seed.js",
+    "seed:reset": "node scripts/seed.js --reset",
     "test": "jest --runInBand"
   },
   "dependencies": {

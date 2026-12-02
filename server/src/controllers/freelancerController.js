@@ -5,6 +5,7 @@ const { ContactRequest } = require('../models/ContactRequest');
 const { recordAuditLog, getClientIp } = require('../utils/audit');
 const { sendResponse, parsePagination, buildPaginationMeta, asyncHandler } = require('../utils/response');
 const { escapeRegex } = require('../utils/regex');
+const { createNotification } = require('../services/notificationService');
 
 function serializeFreelancer(doc, viewer) {
   const obj = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
@@ -160,6 +161,14 @@ const sendContactRequest = asyncHandler(async (req, res) => {
     respObj.toFreelancer = serializeFreelancer(respObj.toFreelancer, req.user);
   }
 
+  await createNotification({
+    userId: profile.studentId,
+    type: 'freelancer',
+    title: 'New freelancer contact request',
+    message: `${req.user.name} sent a contact request for "${profile.headline}".`,
+    link: '/freelancers/me',
+  });
+
   return sendResponse(res, {
     statusCode: 201,
     data: { contactRequest: respObj },
@@ -225,6 +234,14 @@ const updateRequestStatus = asyncHandler(async (req, res) => {
 
   contactRequest.status = req.body.status;
   await contactRequest.save();
+
+  await createNotification({
+    userId: contactRequest.fromUser,
+    type: 'freelancer',
+    title: `Contact request ${req.body.status}`,
+    message: `Your contact request for "${profile.headline}" was ${req.body.status}.`,
+    link: '/freelancers',
+  });
 
   return sendResponse(res, {
     data: { contactRequest },

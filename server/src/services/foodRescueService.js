@@ -9,6 +9,7 @@ const { sanitizeAndEncodeImage } = require('../middleware/upload');
 const { getStorageDriver } = require('../storage');
 const { recordAuditLog } = require('../utils/audit');
 const { parsePagination, buildPaginationMeta } = require('../utils/response');
+const { createNotification } = require('./notificationService');
 
 const CLAIM_HOLD_MINUTES = 35;
 const MAX_PICKUP_ATTEMPTS = 5;
@@ -473,6 +474,66 @@ async function verifyPickupCode({ user, claimId, pickupCode }) {
   return serializeFoodClaim(claim, now);
 }
 
+/**
+ * Cancels an active food claim before expiration and returns portions if the post is still safe.
+ * Voluntary cancellation does NOT incur a no-show strike.
+ */
+async function cancelFoodClaim({ user, claimId }) {
+  const session = await mongoose.startSession();
+  const now = new Date();
+
+  try {
+    await session.withTransaction(async () => {
+      const claim = await FoodClaim.findById(claimId).session(session);
+      if (!claim) {
+        throw new ApiError(404, 'Food claim not found');
+      }
+
+      if (String(claim.claimedBy) !== String(user._id) && user.role !== 'admin') {
+        throw new ApiError(403, 'You can only cancel your own food claim');
+      }
+
+      if (claim.status !== 'claimed') {
+        throw new ApiError(409, `Cannot cancel claim in status '${claim.status}'`);
+      }
+
+      if (new Date(claim.claimExpiresAt) <= now) {
+        throw new ApiError(409, 'Claim window has already expired');
+      }
+
+      const updatedClaim = await FoodClaim.findOneAndUpdate(
+        {
+          _id: claim._id,
+          status: 'claimed',
+          claimExpiresAt: { $gt: now },
+        },
+        {
+          $set: {
+            status: 'cancelled',
+          },
+        },
+        { new: true, session }
+      );
+
+      if (!updatedClaim) {
+        throw new ApiError(409, 'Claim could not be cancelled');
+      }
+
+      await returnPortionsToPostIfSafe({
+        foodPostId: updatedClaim.foodPostId,
+        portions: updatedClaim.portions,
+        now,
+        session,
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  const updated = await FoodClaim.findById(claimId).populate('foodPostId');
+  return serializeFoodClaim(updated, now);
+}
+
 async function takedownFoodPost({ user, postId, reason, ip }) {
   const post = await FoodPost.findById(postId);
   if (!post) {
@@ -539,6 +600,20 @@ async function takedownFoodPost({ user, postId, reason, ip }) {
     });
   } finally {
     await session.endSession();
+  }
+
+  if (cancelledClaims.length > 0) {
+    await Promise.all(
+      cancelledClaims.map((c) =>
+        createNotification({
+          userId: c.userId,
+          type: 'food',
+          title: 'Food post taken down',
+          message: c.message,
+          link: '/food/my-claims',
+        })
+      )
+    );
   }
 
   const updatedPost = await FoodPost.findById(postId);
@@ -614,6 +689,7 @@ module.exports = {
   listMyClaims,
   listClaimsForPost,
   verifyPickupCode,
+  cancelFoodClaim,
   takedownFoodPost,
   getFoodRescueAnalytics,
 };

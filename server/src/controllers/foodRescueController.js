@@ -82,6 +82,18 @@ const verifyPickup = asyncHandler(async (req, res) => {
   });
 });
 
+const cancelClaim = asyncHandler(async (req, res) => {
+  const claim = await foodRescueService.cancelFoodClaim({
+    user: req.user,
+    claimId: req.params.id,
+  });
+
+  return sendResponse(res, {
+    data: { claim },
+    message: 'Food claim cancelled and portions returned',
+  });
+});
+
 const takedownPost = asyncHandler(async (req, res) => {
   const result = await foodRescueService.takedownFoodPost({
     user: req.user,
@@ -111,6 +123,7 @@ module.exports = {
   listMyClaims,
   listClaimsForPost,
   verifyPickup,
+  cancelClaim,
   takedownPost,
   getAnalytics,
 };

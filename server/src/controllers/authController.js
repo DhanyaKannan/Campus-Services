@@ -138,6 +138,75 @@ const me = asyncHandler(async (req, res) => {
   });
 });
 
+const updateProfile = asyncHandler(async (req, res) => {
+  const user = await authService.updateProfile({
+    userId: req.user._id,
+    name: req.body.name,
+    phone: req.body.phone,
+    dietPreference: req.body.dietPreference,
+  });
+  return sendResponse(res, {
+    data: { user },
+    message: 'Profile updated successfully',
+  });
+});
+
+const changePassword = asyncHandler(async (req, res) => {
+  await authService.changePassword({
+    userId: req.user._id,
+    currentPassword: req.body.currentPassword,
+    newPassword: req.body.newPassword,
+  });
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: 'lax',
+    path: '/api/auth',
+  });
+  return sendResponse(res, {
+    data: null,
+    message: 'Password changed successfully. Please sign in again.',
+  });
+});
+
+const logoutAll = asyncHandler(async (req, res) => {
+  await authService.logoutAllSessions(req.user._id);
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: 'lax',
+    path: '/api/auth',
+  });
+  return sendResponse(res, {
+    data: null,
+    message: 'Logged out from all devices',
+  });
+});
+
+const uploadProfilePhoto = asyncHandler(async (req, res) => {
+  const consentRaw = req.body?.consent;
+  const consent = consentRaw === true || String(consentRaw || '').toLowerCase() === 'true';
+  const user = await authService.uploadProfilePhoto({
+    userId: req.user._id,
+    file: req.file,
+    consent,
+  });
+  return sendResponse(res, {
+    data: { user },
+    message: 'Profile photo uploaded',
+  });
+});
+
+const deleteProfilePhoto = asyncHandler(async (req, res) => {
+  const user = await authService.deleteProfilePhoto({
+    userId: req.user._id,
+  });
+  return sendResponse(res, {
+    data: { user },
+    message: 'Profile photo removed',
+  });
+});
+
 module.exports = {
   register,
   verifyEmail,
@@ -148,4 +217,9 @@ module.exports = {
   forgotPassword,
   resetPassword,
   me,
+  updateProfile,
+  changePassword,
+  logoutAll,
+  uploadProfilePhoto,
+  deleteProfilePhoto,
 };

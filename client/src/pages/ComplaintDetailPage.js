@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Clock, RotateCcw, Star, UserCheck } from 'lucide-react';
+import { ArrowLeft, BellRing, CheckCircle2, Clock, RotateCcw, ShieldAlert, Star, UserCheck } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ErrorState, LoadingState } from '../components/StateViews';
 import PrivatePhoto from '../components/PrivatePhoto';
-import { formatIST } from '../utils/date';
+import { formatCountdown, formatIST } from '../utils/date';
 import { statusBadgeClass } from './MyComplaintsPage';
 
 const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,8 +35,16 @@ export default function ComplaintDetailPage() {
 
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenNote, setReopenNote] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmNote, setConfirmNote] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const isManager = user?.role === 'warden' || user?.role === 'admin';
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const fetchDetail = useCallback(async () => {
     setLoading(true);
@@ -90,7 +98,7 @@ export default function ComplaintDetailPage() {
       assigned: ['in_progress', 'resolved'],
       in_progress: ['resolved'],
       reopened: ['in_progress', 'resolved'],
-      resolved: ['closed'],
+      resolved: [],
       closed: [],
     };
     const list = [...(map[complaint.status] || [])];
@@ -98,6 +106,50 @@ export default function ComplaintDetailPage() {
       list.push('closed');
     }
     return list;
+  }
+
+  async function handleAcknowledge() {
+    setBusy(true);
+    try {
+      await api.patch(`/complaints/${complaint._id}/acknowledge`, {});
+      showToast(t('complaints.acknowledgedMsg'), 'success');
+      fetchDetail();
+    } catch (err) {
+      showToast(getErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleNudge() {
+    setBusy(true);
+    try {
+      await api.post(`/complaints/${complaint._id}/nudge`);
+      showToast(t('complaints.nudgedMsg'), 'success');
+      fetchDetail();
+    } catch (err) {
+      showToast(getErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirmResolution(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.post(`/complaints/${complaint._id}/confirm-resolution`, {
+        note: confirmNote.trim(),
+      });
+      showToast(t('complaints.confirmedMsg'), 'success');
+      setConfirmOpen(false);
+      setConfirmNote('');
+      fetchDetail();
+    } catch (err) {
+      showToast(getErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleAssign(e) {
@@ -189,6 +241,47 @@ export default function ComplaintDetailPage() {
         </Link>
 
         <div className="flex flex-wrap gap-2">
+          {isManager &&
+            !complaint.acknowledgedAt &&
+            complaint.status !== 'resolved' &&
+            complaint.status !== 'closed' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleAcknowledge}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-brand-primary/25 bg-brand-primarySoft px-4 text-sm font-semibold text-brand-primaryDark hover:bg-brand-primary/15"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>{t('complaints.acknowledge')}</span>
+              </button>
+            )}
+          {isStudentOwner &&
+            !['resolved', 'closed'].includes(complaint.status) && (
+              <button
+                type="button"
+                disabled={busy || !complaint.canNudge}
+                onClick={handleNudge}
+                title={
+                  complaint.nextNudgeAt
+                    ? t('complaints.nudgeCooldown', { time: formatIST(complaint.nextNudgeAt) })
+                    : ''
+                }
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-brand-accent/40 bg-brand-accent/20 px-4 text-sm font-semibold text-brand-accentText hover:bg-brand-accent/30 disabled:opacity-50"
+              >
+                <BellRing className="h-4 w-4" />
+                <span>{t('complaints.nudge')}</span>
+              </button>
+            )}
+          {isStudentOwner && complaint.status === 'resolved' && (
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{t('complaints.confirmResolution')}</span>
+            </button>
+          )}
           {canReopen && (
             <button
               type="button"
@@ -230,10 +323,64 @@ export default function ComplaintDetailPage() {
               {t('complaints.overdueBadge')}
             </span>
           )}
+          {complaint.isStale && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-800">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              {t('complaints.staleBadge')}
+            </span>
+          )}
         </div>
 
         <h2 className="text-xl font-bold text-slate-900">{complaint.title}</h2>
         <p className="text-sm text-slate-600 whitespace-pre-line">{complaint.description}</p>
+
+        {/* SLA Clock & Ownership Panel */}
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs text-slate-700 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="font-semibold text-slate-500">{t('complaints.currentOwner')}</p>
+            <p className="mt-0.5 font-bold text-slate-900">
+              {complaint.currentOwnerId?.name
+                ? `${complaint.currentOwnerId.name} (${t(`roles.${complaint.currentOwnerId.role || 'warden'}`)})`
+                : t('complaints.unassignedOwner')}
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-slate-500">{t('complaints.escalationStatus')}</p>
+            <p className="mt-0.5 font-bold text-slate-900">
+              {t(`complaints.escalationLevels.${complaint.escalationLevel || 0}`)}
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-slate-500">{t('complaints.ackDue')}</p>
+            <p className={`mt-0.5 font-bold ${complaint.ackOverdue ? 'text-rose-700' : 'text-slate-900'}`}>
+              {complaint.acknowledgedAt
+                ? `${t('complaints.acknowledged')} (${formatIST(complaint.acknowledgedAt)})`
+                : complaint.ackDueAt
+                ? formatCountdown(complaint.ackDueAt, nowMs) || formatIST(complaint.ackDueAt)
+                : '-'}
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-slate-500">{t('complaints.resolveDue')}</p>
+            <p className={`mt-0.5 font-bold ${complaint.resolveOverdue ? 'text-rose-700' : 'text-slate-900'}`}>
+              {complaint.resolveDueAt
+                ? formatCountdown(complaint.resolveDueAt, nowMs) || formatIST(complaint.resolveDueAt)
+                : '-'}
+            </p>
+          </div>
+        </div>
+
+        {isStudentOwner && complaint.status === 'resolved' && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+            {t('complaints.autoCloseHint')}
+          </div>
+        )}
+
+        {isStudentOwner && complaint.nextNudgeAt && !['resolved', 'closed'].includes(complaint.status) && (
+          <p className="text-xs text-slate-500">
+            {t('complaints.nudgeCooldown', { time: formatIST(complaint.nextNudgeAt) })}
+          </p>
+        )}
 
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-xs text-slate-600 sm:grid-cols-3">
           <div>
@@ -286,7 +433,7 @@ export default function ComplaintDetailPage() {
               className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
             >
               <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <UserCheck className="h-4 w-4 text-brand-600" />
+                <UserCheck className="h-4 w-4 text-brand-primary" />
                 <span>{t('complaints.assignWorker')}</span>
               </h3>
               <select
@@ -311,7 +458,7 @@ export default function ComplaintDetailPage() {
               <button
                 type="submit"
                 disabled={busy || !selectedWorkerId}
-                className="min-h-[44px] w-full rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                className="min-h-[44px] w-full rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
               >
                 {t('complaints.assignWorker')}
               </button>
@@ -377,6 +524,42 @@ export default function ComplaintDetailPage() {
           ))}
         </ol>
       </section>
+
+      {/* Confirm Resolution Modal */}
+      {confirmOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">
+              {t('complaints.confirmResolution')}
+            </h3>
+            <form onSubmit={handleConfirmResolution} className="mt-4 space-y-4">
+              <textarea
+                rows={3}
+                value={confirmNote}
+                onChange={(e) => setConfirmNote(e.target.value)}
+                placeholder={t('complaints.confirmResolutionNote')}
+                className="w-full rounded-xl border border-slate-300 p-3 text-sm"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(false)}
+                  className="min-h-[44px] rounded-xl border border-slate-300 px-4 text-sm font-medium"
+                >
+                  {t('app.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-[44px] rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark"
+                >
+                  {t('complaints.confirmResolution')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Reopen Modal */}
       {reopenOpen && (

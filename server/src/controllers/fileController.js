@@ -3,8 +3,10 @@ const { asyncHandler } = require('../utils/response');
 const FileRecord = require('../models/FileRecord');
 const { Complaint } = require('../models/Complaint');
 const { FoodPost } = require('../models/FoodPost');
+const { User } = require('../models/User');
 const { getStorageDriver } = require('../storage');
 const { canUserAccessComplaint } = require('../services/complaintService');
+const { canUserAccessStudentPhoto } = require('../services/hostelScopeService');
 
 const downloadFile = asyncHandler(async (req, res, next) => {
   const { fileId } = req.params;
@@ -19,13 +21,24 @@ const downloadFile = asyncHandler(async (req, res, next) => {
     if (!complaint) {
       throw new ApiError(404, 'Associated complaint not found');
     }
-    if (!canUserAccessComplaint(req.user, complaint)) {
+    if (!(await canUserAccessComplaint(req.user, complaint))) {
       throw new ApiError(403, 'You do not have permission to access this file');
     }
   } else if (record.module === 'food_post') {
+    if (['security', 'office'].includes(req.user.role)) {
+      throw new ApiError(403, 'You do not have permission to access this file');
+    }
     const post = await FoodPost.findById(record.refId);
     if (!post) {
       throw new ApiError(404, 'Associated food post not found');
+    }
+  } else if (record.module === 'user_profile') {
+    const targetUser = await User.findById(record.refId);
+    if (!targetUser || !targetUser.profilePhoto || targetUser.profilePhoto.fileId !== fileId) {
+      throw new ApiError(404, 'Associated profile photo not found');
+    }
+    if (!(await canUserAccessStudentPhoto(req.user, targetUser))) {
+      throw new ApiError(403, 'You do not have permission to access this file');
     }
   } else {
     throw new ApiError(403, 'Unsupported file module');

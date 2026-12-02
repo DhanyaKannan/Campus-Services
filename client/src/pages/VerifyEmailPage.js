@@ -5,7 +5,7 @@ import { CheckCircle2, MailCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getErrorMessage } from '../api/axios';
-import LanguageToggle from '../components/LanguageToggle';
+import AuthShell from '../components/AuthShell';
 
 export default function VerifyEmailPage() {
   const { t } = useTranslation();
@@ -16,7 +16,7 @@ export default function VerifyEmailPage() {
   const initialToken = searchParams.get('token') || '';
   const [token, setToken] = useState(initialToken);
   const [resendEmail, setResendEmail] = useState('');
-  const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
   const [resending, setResending] = useState(false);
 
@@ -74,81 +74,75 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="mb-6 flex w-full max-w-md items-center justify-end">
-        <LanguageToggle />
-      </div>
-
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-            <MailCheck className="h-6 w-6" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">{t('auth.verifyTitle')}</h2>
-            <p className="text-sm text-slate-500">{t('auth.verifySubtitle')}</p>
-          </div>
+    <AuthShell>
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-primarySoft text-brand-primary">
+          <MailCheck className="h-6 w-6" />
         </div>
-
-        {status === 'success' && (
-          <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            <CheckCircle2 className="h-5 w-5 shrink-0" />
-            <span>{message}</span>
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-            {message}
-          </div>
-        )}
-
-        <form onSubmit={handleManualVerify} className="mt-5 space-y-3">
-          <label htmlFor="token" className="block text-sm font-medium text-slate-700">
-            {t('auth.verifyTokenLabel')}
-          </label>
-          <input
-            id="token"
-            type="text"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
-          />
-          <button
-            type="submit"
-            disabled={status === 'loading' || !token.trim()}
-            className="min-h-[44px] w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
-          >
-            {status === 'loading' ? t('auth.verifying') : t('auth.verifyAction')}
-          </button>
-        </form>
-
-        <form onSubmit={handleResend} className="mt-6 border-t border-slate-200 pt-5 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {t('auth.resendEmailLabel')}
-          </p>
-          <input
-            type="email"
-            value={resendEmail}
-            onChange={(e) => setResendEmail(e.target.value)}
-            placeholder="student@college.edu"
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
-          />
-          <button
-            type="submit"
-            disabled={resending || !resendEmail.trim()}
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
-          >
-            {t('auth.resendAction')}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-sm">
-          <Link to="/login" className="font-semibold text-brand-600 hover:underline">
-            {t('auth.loginLink')}
-          </Link>
-        </p>
+        <div>
+          <h2 className="text-xl font-extrabold text-brand-ink">{t('auth.verifyTitle')}</h2>
+          <p className="text-sm text-slate-500">{t('auth.verifySubtitle')}</p>
+        </div>
       </div>
-    </div>
+
+      {status === 'success' && (
+        <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+          <CheckCircle2 className="h-5 w-5 shrink-0" />
+          <span>{message}</span>
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
+          {message}
+        </div>
+      )}
+
+      <form onSubmit={handleManualVerify} className="mt-6 space-y-3">
+        <label htmlFor="token" className="block text-sm font-semibold text-slate-700">
+          {t('auth.verifyTokenLabel')}
+        </label>
+        <input
+          id="token"
+          type="text"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          className="campus-input"
+        />
+        <button
+          type="submit"
+          disabled={status === 'loading' || !token.trim()}
+          className="campus-btn-primary w-full"
+        >
+          {status === 'loading' ? t('auth.verifying') : t('auth.verifyAction')}
+        </button>
+      </form>
+
+      <form onSubmit={handleResend} className="mt-6 space-y-3 border-t border-slate-100 pt-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {t('auth.resendEmailLabel')}
+        </p>
+        <input
+          type="email"
+          value={resendEmail}
+          onChange={(e) => setResendEmail(e.target.value)}
+          placeholder="student@college.edu"
+          className="campus-input"
+        />
+        <button
+          type="submit"
+          disabled={resending || !resendEmail.trim()}
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+        >
+          {t('auth.resendAction')}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm">
+        <Link to="/login" className="font-semibold text-brand-primary hover:underline">
+          {t('auth.loginLink')}
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

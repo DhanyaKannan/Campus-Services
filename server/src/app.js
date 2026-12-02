@@ -21,6 +21,14 @@ const foodPostRoutes = require('./routes/foodPostRoutes');
 const foodClaimRoutes = require('./routes/foodClaimRoutes');
 const eventVendorRoutes = require('./routes/eventVendorRoutes');
 const freelancerRoutes = require('./routes/freelancerRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const hostelRoutes = require('./routes/hostelRoutes');
+const outPassRoutes = require('./routes/outPassRoutes');
+const gateRoutes = require('./routes/gateRoutes');
+const noticeRoutes = require('./routes/noticeRoutes');
+const messRoutes = require('./routes/messRoutes');
+const attendanceRoutes = require('./routes/attendanceRoutes');
+const feeRoutes = require('./routes/feeRoutes');
 
 const app = express();
 
@@ -81,6 +89,14 @@ app.use('/api/food-posts', foodPostRoutes);
 app.use('/api/food-claims', foodClaimRoutes);
 app.use('/api/event-vendors', eventVendorRoutes);
 app.use('/api/freelancers', freelancerRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/hostel', hostelRoutes);
+app.use('/api/outpasses', outPassRoutes);
+app.use('/api/gate', gateRoutes);
+app.use('/api/notices', noticeRoutes);
+app.use('/api/mess', messRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/fees', feeRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

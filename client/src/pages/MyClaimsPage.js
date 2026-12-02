@@ -1,31 +1,39 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Clock, MapPin, Phone } from 'lucide-react';
+import { Clock, MapPin, Phone, XCircle } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
+import { useToast } from '../context/ToastContext';
+import CopyPhoneButton from '../components/CopyPhoneButton';
+import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { formatCountdown, formatIST } from '../utils/date';
 
 export default function MyClaimsPage() {
   const { t } = useTranslation();
+  const { showToast } = useToast();
 
   const [claims, setClaims] = useState([]);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
+  const [cancellingId, setCancellingId] = useState(null);
 
   const fetchClaims = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get('/food-claims/my', { params: { limit: 30 } });
+      const res = await api.get('/food-claims/my', { params: { page, limit: 15 } });
       setClaims(res.data?.data?.claims || []);
+      setMeta(res.data?.meta || null);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     fetchClaims();
@@ -36,6 +44,19 @@ export default function MyClaimsPage() {
     return () => clearInterval(timer);
   }, []);
 
+  async function handleCancelClaim(claimId) {
+    setCancellingId(claimId);
+    try {
+      await api.post(`/food-claims/${claimId}/cancel`);
+      showToast(t('food.claimCancelled'), 'success');
+      fetchClaims();
+    } catch (err) {
+      showToast(getErrorMessage(err), 'error');
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
   function badgeClass(status) {
     switch (status) {
       case 'picked_up':
@@ -45,7 +66,7 @@ export default function MyClaimsPage() {
       case 'cancelled':
         return 'bg-rose-50 text-rose-700';
       default:
-        return 'bg-brand-50 text-brand-700';
+        return 'bg-brand-primarySoft text-brand-primaryDark';
     }
   }
 
@@ -79,7 +100,7 @@ export default function MyClaimsPage() {
             return (
               <div
                 key={c._id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center"
+                className="campus-card-interactive flex flex-col justify-between gap-4 p-5 md:flex-row md:items-center"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -104,9 +125,15 @@ export default function MyClaimsPage() {
                         <MapPin className="h-3.5 w-3.5 text-slate-400" />
                         {post.pickupLocation}
                       </span>
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1.5">
                         <Phone className="h-3.5 w-3.5 text-slate-400" />
-                        {post.contactPhone}
+                        <a
+                          href={`tel:${post.contactPhone.replace(/\s+/g, '')}`}
+                          className="font-medium text-slate-700 hover:underline"
+                        >
+                          {post.contactPhone}
+                        </a>
+                        <CopyPhoneButton phone={post.contactPhone} className="min-h-[30px] px-2 py-0.5" />
                       </span>
                       <span>
                         {t('food.safeUntil')}: {formatIST(post.safeUntil)}
@@ -116,13 +143,28 @@ export default function MyClaimsPage() {
                 </div>
 
                 {c.status === 'claimed' && (
-                  <div className="shrink-0 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-center">
-                    <p className="text-[11px] font-semibold uppercase text-brand-700">
-                      {t('food.pickupCodeLabel')}
-                    </p>
-                    <p className="font-mono text-2xl font-extrabold tracking-widest text-brand-900">
-                      {c.pickupCode}
-                    </p>
+                  <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+                    <div className="rounded-xl border border-brand-primary/25 bg-brand-primarySoft px-4 py-2 text-center">
+                      <p className="text-[11px] font-semibold uppercase text-brand-primaryDark">
+                        {t('food.pickupCodeLabel')}
+                      </p>
+                      <p className="font-mono text-2xl font-extrabold tracking-widest text-brand-primaryDark">
+                        {c.pickupCode}
+                      </p>
+                    </div>
+                    {countdown && (
+                      <button
+                        type="button"
+                        onClick={() => handleCancelClaim(c._id)}
+                        disabled={cancellingId === c._id}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        <span>
+                          {cancellingId === c._id ? t('common.loading') : t('food.cancelClaim')}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -130,6 +172,8 @@ export default function MyClaimsPage() {
           })}
         </div>
       )}
+
+      <Pagination meta={meta} onPageChange={setPage} />
     </div>
   );
 }

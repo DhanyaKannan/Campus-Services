@@ -9,7 +9,9 @@ const {
   createComplaintSchema,
   listComplaintsQuerySchema,
   assignComplaintSchema,
+  acknowledgeComplaintSchema,
   updateStatusSchema,
+  confirmResolutionSchema,
   reopenComplaintSchema,
   rateComplaintSchema,
 } = require('../validators/complaintValidators');
@@ -50,6 +52,13 @@ router.get(
 );
 
 router.patch(
+  '/:id/acknowledge',
+  requireRole('warden', 'admin'),
+  validate({ params: idParamSchema, body: acknowledgeComplaintSchema }),
+  complaintController.acknowledgeComplaint
+);
+
+router.patch(
   '/:id/assign',
   requireRole('warden', 'admin'),
   validate({ params: idParamSchema, body: assignComplaintSchema }),
@@ -61,6 +70,20 @@ router.patch(
   requireRole('warden', 'admin'),
   validate({ params: idParamSchema, body: updateStatusSchema }),
   complaintController.updateStatus
+);
+
+router.post(
+  '/:id/confirm-resolution',
+  requireRole('student'),
+  validate({ params: idParamSchema, body: confirmResolutionSchema }),
+  complaintController.confirmResolution
+);
+
+router.post(
+  '/:id/nudge',
+  requireRole('student'),
+  validate({ params: idParamSchema }),
+  complaintController.nudgeComplaint
 );
 
 router.post(

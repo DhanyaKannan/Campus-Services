@@ -66,6 +66,22 @@ const envSchema = z
   CLIENT_URL: z.string().url().default('http://localhost:3000'),
 
   STORAGE_DRIVER: z.enum(['local', 'gridfs']).default('local'),
+  CURRENT_ACADEMIC_YEAR: z.string().trim().min(4).max(20).default('2026-2027'),
+  MAX_NOTICE_EMAIL_RECIPIENTS: z.coerce.number().int().positive().default(200),
+  MENU_PUBLISH_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(18),
+  GEOFENCE_DEFAULT_RADIUS_METERS: z.coerce.number().positive().default(150),
+  GEOFENCE_MAX_ACCURACY_METERS: z.coerce.number().positive().default(100),
+  CAMPUS_IP_RANGES: z
+    .string()
+    .optional()
+    .default('')
+    .transform((val) =>
+      String(val || '')
+        .split(',')
+        .map((r) => r.trim())
+        .filter(Boolean)
+    ),
+  PAYMENT_PORTAL_URL: z.string().trim().optional().default(''),
   MAX_SAFE_HOURS: z.coerce.number().positive().default(4),
   MAX_PORTIONS_PER_CLAIM: z.coerce.number().int().positive().default(5),
 

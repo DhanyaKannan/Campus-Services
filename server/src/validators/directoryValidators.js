@@ -12,6 +12,8 @@ const changeRoleSchema = z.object({
   role: z.enum(ROLES),
   hostelBlock: z.string().trim().max(40).optional(),
   hostelBlocks: z.array(z.string().trim().min(1).max(40)).optional(),
+  canPostNotices: z.boolean().optional(),
+  messId: objectIdSchema.nullable().optional(),
 });
 
 const changeStatusSchema = z.object({

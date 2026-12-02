@@ -17,7 +17,7 @@ const freelancerController = require('../controllers/freelancerController');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, requireRole('student', 'warden', 'staff', 'admin'));
 
 // Student self-profile and contact requests
 router.get('/me', requireRole('student'), freelancerController.getMyProfile);

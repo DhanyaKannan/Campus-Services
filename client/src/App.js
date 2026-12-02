@@ -1,9 +1,11 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
 import Layout from './components/Layout';
+import { LoadingState } from './components/StateViews';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -26,12 +28,24 @@ import FreelancersPage from './pages/FreelancersPage';
 import MyFreelancerProfilePage from './pages/MyFreelancerProfilePage';
 import AdminConsolePage from './pages/AdminConsolePage';
 import AdminUsersPage from './pages/AdminUsersPage';
+import AdminHostelPage from './pages/AdminHostelPage';
+import ProfilePage from './pages/ProfilePage';
+import OutPassRegisterPage from './pages/OutPassRegisterPage';
+
+const OutPassPage = lazy(() => import('./pages/OutPassPage'));
+const SecurityGatePage = lazy(() => import('./pages/SecurityGatePage'));
+const NoticesPage = lazy(() => import('./pages/NoticesPage'));
+const MessMenuPage = lazy(() => import('./pages/MessMenuPage'));
+const ManageMessPage = lazy(() => import('./pages/ManageMessPage'));
+const AttendancePage = lazy(() => import('./pages/AttendancePage'));
+const FeesPage = lazy(() => import('./pages/FeesPage'));
 
 export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
+          <Suspense fallback={<div className="p-8"><LoadingState /></div>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -55,9 +69,11 @@ export default function App() {
               path="/contacts"
               element={
                 <ProtectedRoute>
-                  <Layout>
-                    <ManagementContactsPage />
-                  </Layout>
+                  <RoleRoute roles={['student', 'warden', 'staff', 'admin']}>
+                    <Layout>
+                      <ManagementContactsPage />
+                    </Layout>
+                  </RoleRoute>
                 </ProtectedRoute>
               }
             />
@@ -131,9 +147,11 @@ export default function App() {
               path="/food"
               element={
                 <ProtectedRoute>
-                  <Layout>
-                    <FoodFeedPage />
-                  </Layout>
+                  <RoleRoute roles={['student', 'warden', 'staff', 'admin']}>
+                    <Layout>
+                      <FoodFeedPage />
+                    </Layout>
+                  </RoleRoute>
                 </ProtectedRoute>
               }
             />
@@ -181,9 +199,11 @@ export default function App() {
               path="/vendors"
               element={
                 <ProtectedRoute>
-                  <Layout>
-                    <EventVendorsPage />
-                  </Layout>
+                  <RoleRoute roles={['student', 'warden', 'staff', 'admin']}>
+                    <Layout>
+                      <EventVendorsPage />
+                    </Layout>
+                  </RoleRoute>
                 </ProtectedRoute>
               }
             />
@@ -192,9 +212,11 @@ export default function App() {
               path="/freelancers"
               element={
                 <ProtectedRoute>
-                  <Layout>
-                    <FreelancersPage />
-                  </Layout>
+                  <RoleRoute roles={['student', 'warden', 'staff', 'admin']}>
+                    <Layout>
+                      <FreelancersPage />
+                    </Layout>
+                  </RoleRoute>
                 </ProtectedRoute>
               }
             />
@@ -238,8 +260,165 @@ export default function App() {
               }
             />
 
+            <Route
+              path="/admin/hostel"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['admin']}>
+                    <Layout>
+                      <AdminHostelPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/outpass"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['student']}>
+                    <Layout>
+                      <OutPassPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/outpass/register"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['warden', 'admin']}>
+                    <Layout>
+                      <OutPassRegisterPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/notices"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['student', 'warden', 'staff', 'admin']}>
+                    <Layout>
+                      <NoticesPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/mess"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['student']}>
+                    <Layout>
+                      <MessMenuPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/mess/manage"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['staff', 'admin']}>
+                    <Layout>
+                      <ManageMessPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/attendance"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['student', 'warden', 'admin']}>
+                    <Layout>
+                      <AttendancePage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/fees"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['student', 'warden', 'office', 'admin']}>
+                    <Layout>
+                      <FeesPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/gate"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['security']}>
+                    <Layout>
+                      <SecurityGatePage mode="verify" />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/gate/out"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['security']}>
+                    <Layout>
+                      <SecurityGatePage mode="currently-out" />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/gate/overdue"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['security']}>
+                    <Layout>
+                      <SecurityGatePage mode="overdue" />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute roles={['student', 'warden', 'staff', 'admin']}>
+                    <Layout>
+                      <ProfilePage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </ToastProvider>

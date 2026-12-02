@@ -3,15 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { LockOpen, Search, Shield, UserCheck, UserX } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext';
+import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 
-const ROLES = ['student', 'warden', 'staff', 'admin'];
+const ROLES = ['student', 'warden', 'staff', 'security', 'office', 'admin'];
 
 export default function AdminUsersPage() {
   const { t } = useTranslation();
   const { showToast } = useToast();
 
   const [users, setUsers] = useState([]);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -20,34 +23,46 @@ export default function AdminUsersPage() {
   const [roleModalUser, setRoleModalUser] = useState(null);
   const [selectedRole, setSelectedRole] = useState('student');
   const [hostelBlocksInput, setHostelBlocksInput] = useState('');
+  const [canPostNotices, setCanPostNotices] = useState(false);
+  const [selectedMessId, setSelectedMessId] = useState('');
+  const [messes, setMesses] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const params = { limit: 50 };
+      const params = { page, limit: 20 };
       if (search.trim()) params.search = search.trim();
       if (roleFilter) params.role = roleFilter;
 
       const res = await api.get('/admin/users', { params });
       setUsers(res.data?.data?.users || []);
+      setMeta(res.data?.meta || null);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [search, roleFilter]);
+  }, [search, roleFilter, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchUsers, 250);
     return () => clearTimeout(timer);
   }, [fetchUsers]);
 
-  function openRoleModal(u) {
+  async function openRoleModal(u) {
     setRoleModalUser(u);
     setSelectedRole(u.role);
     setHostelBlocksInput((u.hostelBlocks || []).join(', '));
+    setCanPostNotices(Boolean(u.canPostNotices));
+    setSelectedMessId(u.messId?._id || u.messId || '');
+    try {
+      const mRes = await api.get('/mess');
+      setMesses(mRes.data?.data?.messes || []);
+    } catch {
+      setMesses([]);
+    }
   }
 
   async function handleRoleSave(e) {
@@ -62,6 +77,10 @@ export default function AdminUsersPage() {
           .split(',')
           .map((b) => b.trim())
           .filter(Boolean);
+      }
+      if (selectedRole === 'staff') {
+        payload.canPostNotices = Boolean(canPostNotices);
+        payload.messId = selectedMessId || null;
       }
 
       await api.patch(`/admin/users/${roleModalUser._id}/role`, payload);
@@ -108,15 +127,21 @@ export default function AdminUsersPage() {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder={t('adminUsers.searchPlaceholder')}
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-600"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-primary"
           />
         </div>
 
         <select
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
+          onChange={(e) => {
+            setRoleFilter(e.target.value);
+            setPage(1);
+          }}
           className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
         >
           <option value="">
@@ -143,12 +168,12 @@ export default function AdminUsersPage() {
           {users.map((u) => (
             <div
               key={u._id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center"
+              className="campus-card flex flex-col justify-between gap-4 p-5 md:flex-row md:items-center"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-bold text-slate-900">{u.name}</h3>
-                  <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                  <span className="rounded-md bg-brand-primarySoft px-2 py-0.5 text-xs font-semibold text-brand-primaryDark">
                     {t(`roles.${u.role}`)}
                   </span>
                   <span
@@ -175,6 +200,13 @@ export default function AdminUsersPage() {
                     {t('adminUsers.hostelBlocks')}: {u.hostelBlocks.join(', ')}
                   </p>
                 )}
+                {u.role === 'staff' && (
+                  <p className="text-xs text-slate-500">
+                    {u.canPostNotices ? t('adminUsers.canPostNotices') : ''}
+                    {u.canPostNotices && u.messId ? ' • ' : ''}
+                    {u.messId ? `${t('adminUsers.assignedMess')}: ${u.messId.name || u.messId}` : ''}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +215,7 @@ export default function AdminUsersPage() {
                   onClick={() => openRoleModal(u)}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
-                  <Shield className="h-4 w-4 text-brand-600" />
+                  <Shield className="h-4 w-4 text-brand-primary" />
                   <span>{t('adminUsers.changeRole')}</span>
                 </button>
 
@@ -222,6 +254,8 @@ export default function AdminUsersPage() {
           ))}
         </div>
       )}
+
+      <Pagination meta={meta} onPageChange={setPage} />
 
       {roleModalUser && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
@@ -262,6 +296,38 @@ export default function AdminUsersPage() {
                 </div>
               )}
 
+              {selectedRole === 'staff' && (
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={canPostNotices}
+                      onChange={(e) => setCanPostNotices(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300"
+                    />
+                    <span>{t('adminUsers.canPostNotices')}</span>
+                  </label>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {t('adminUsers.assignedMess')}
+                    </label>
+                    <select
+                      value={selectedMessId}
+                      onChange={(e) => setSelectedMessId(e.target.value)}
+                      className="mt-1 min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      <option value="">{t('adminUsers.noMess')}</option>
+                      {messes.map((m) => (
+                        <option key={m._id} value={m._id}>
+                          {m.name} ({(m.hostelTypes || []).join('/')})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -273,7 +339,7 @@ export default function AdminUsersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
                 >
                   {t('app.save')}
                 </button>

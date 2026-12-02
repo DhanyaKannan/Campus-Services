@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const softDeletePlugin = require('../utils/softDeletePlugin');
 
-const ROLES = ['student', 'warden', 'staff', 'admin'];
+const ROLES = ['student', 'warden', 'staff', 'admin', 'security', 'office'];
 
 const userSchema = new mongoose.Schema(
   {
@@ -27,6 +27,53 @@ const userSchema = new mongoose.Schema(
       enum: ROLES,
       default: 'student',
       index: true,
+    },
+    rollNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+      maxlength: 40,
+    },
+    blockId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'HostelBlock',
+      default: null,
+      index: true,
+    },
+    allocationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'HostelAllocation',
+      default: null,
+      index: true,
+    },
+    allocationStatus: {
+      type: String,
+      enum: ['pending', 'linked', 'legacy'],
+      default: 'legacy',
+      index: true,
+    },
+    hostelType: {
+      type: String,
+      enum: ['boys', 'girls', ''],
+      default: '',
+    },
+    level: {
+      type: String,
+      enum: ['UG', 'PG', ''],
+      default: '',
+    },
+    roomNumber: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 40,
+    },
+    roomType: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 60,
     },
     hostelBlock: {
       type: String,
@@ -87,6 +134,37 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    profilePhoto: {
+      type: {
+        fileId: { type: String, required: true },
+        mime: { type: String, required: true },
+        size: { type: Number, required: true },
+      },
+      default: null,
+    },
+    profilePhotoConsent: {
+      type: Boolean,
+      default: false,
+    },
+    profilePhotoConsentAt: {
+      type: Date,
+      default: null,
+    },
+    canPostNotices: {
+      type: Boolean,
+      default: false,
+    },
+    messId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Mess',
+      default: null,
+      index: true,
+    },
+    dietPreference: {
+      type: String,
+      enum: ['', 'veg', 'non_veg'],
+      default: '',
+    },
   },
   {
     timestamps: true,
@@ -112,6 +190,14 @@ userSchema.index(
   {
     unique: true,
     partialFilterExpression: { deletedAt: null },
+  }
+);
+
+userSchema.index(
+  { rollNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { deletedAt: null, rollNumber: { $gt: '' } },
   }
 );
 

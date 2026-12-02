@@ -17,11 +17,14 @@ export default function NewComplaintPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
+  const isPendingAllocation = user?.role === 'student' && user?.allocationStatus === 'pending';
+  const hasLockedRoom = Boolean(user?.roomNumber);
+
   const [form, setForm] = useState({
     title: '',
     category: 'Electrical',
     priority: 'medium',
-    roomNumber: '',
+    roomNumber: user?.roomNumber || '',
     description: '',
   });
   const [photos, setPhotos] = useState([]); // [{ file, previewUrl }]
@@ -30,6 +33,12 @@ export default function NewComplaintPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [duplicateId, setDuplicateId] = useState(null);
+
+  useEffect(() => {
+    if (user?.roomNumber) {
+      setForm((prev) => ({ ...prev, roomNumber: user.roomNumber }));
+    }
+  }, [user?.roomNumber]);
 
   useEffect(() => {
     return () => {
@@ -76,7 +85,7 @@ export default function NewComplaintPage() {
   function validate() {
     const next = {};
     if (form.title.trim().length < 3) next.title = 'Title must be at least 3 characters';
-    if (!form.roomNumber.trim()) next.roomNumber = 'Room number is required';
+    if (!hasLockedRoom && !form.roomNumber.trim()) next.roomNumber = 'Room number is required';
     if (form.description.trim().length < 5) next.description = 'Description must be at least 5 characters';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -92,7 +101,10 @@ export default function NewComplaintPage() {
       formData.append('title', form.title.trim());
       formData.append('category', form.category);
       formData.append('priority', form.priority);
-      formData.append('roomNumber', form.roomNumber.trim());
+      const effectiveRoom = hasLockedRoom ? user.roomNumber : form.roomNumber.trim();
+      if (effectiveRoom) {
+        formData.append('roomNumber', effectiveRoom);
+      }
       formData.append('description', form.description.trim());
       if (user?.hostelBlock) {
         formData.append('hostelBlock', user.hostelBlock);
@@ -142,41 +154,72 @@ export default function NewComplaintPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        {formError && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            {formError}
+        {isPendingAllocation ? (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+            <h3 className="text-base font-bold">{t('hostel.pendingAllocationTitle')}</h3>
+            <p className="mt-1 text-sm text-amber-900">{t('hostel.pendingAllocationDesc')}</p>
           </div>
-        )}
+        ) : (
+          <>
+            {formError && (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {formError}
+              </div>
+            )}
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">
-                {t('complaints.hostelBlock')}
-              </label>
-              <input
-                type="text"
-                readOnly
-                value={user?.hostelBlock || 'Not set'}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 text-sm text-slate-600"
-              />
-            </div>
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">
+                    {t('complaints.hostelBlock')}
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={user?.hostelBlock || 'Not set'}
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 text-sm text-slate-600"
+                  />
+                </div>
 
-            <div>
-              <label htmlFor="roomNumber" className="block text-sm font-medium text-slate-700">
-                {t('complaints.roomNumber')}
-              </label>
-              <input
-                id="roomNumber"
-                type="text"
-                value={form.roomNumber}
-                onChange={(e) => setForm({ ...form, roomNumber: e.target.value })}
-                placeholder="204"
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-brand-600"
-              />
-              {errors.roomNumber && <p className="mt-1 text-xs text-rose-600">{errors.roomNumber}</p>}
-            </div>
-          </div>
+                <div>
+                  <label htmlFor="roomNumber" className="block text-sm font-medium text-slate-700">
+                    {t('complaints.roomNumber')}
+                  </label>
+                  <input
+                    id="roomNumber"
+                    type="text"
+                    readOnly={hasLockedRoom}
+                    value={hasLockedRoom ? user.roomNumber : form.roomNumber}
+                    onChange={(e) => {
+                      if (!hasLockedRoom) setForm({ ...form, roomNumber: e.target.value });
+                    }}
+                    placeholder="204"
+                    className={`mt-1 min-h-[44px] w-full rounded-xl border px-3.5 text-sm outline-none ${
+                      hasLockedRoom
+                        ? 'border-slate-200 bg-slate-100 text-slate-600'
+                        : 'border-slate-300 focus:border-brand-primary'
+                    }`}
+                  />
+                  {errors.roomNumber && <p className="mt-1 text-xs text-rose-600">{errors.roomNumber}</p>}
+                </div>
+              </div>
+
+              {(user?.level || user?.hostelType || user?.roomType) && (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 sm:grid-cols-3">
+                  <div>
+                    <span className="font-semibold text-slate-800">{t('complaints.level')}:</span>{' '}
+                    {user.level || '-'}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-800">{t('complaints.hostelType')}:</span>{' '}
+                    {user.hostelType ? t(`hostel.${user.hostelType}`) : '-'}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-800">{t('complaints.roomType')}:</span>{' '}
+                    {user.roomType || '-'}
+                  </div>
+                </div>
+              )}
 
           <div>
             <label htmlFor="title" className="block text-sm font-medium text-slate-700">
@@ -187,7 +230,7 @@ export default function NewComplaintPage() {
               type="text"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-brand-600"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-brand-primary"
             />
             {errors.title && <p className="mt-1 text-xs text-rose-600">{errors.title}</p>}
           </div>
@@ -239,7 +282,7 @@ export default function NewComplaintPage() {
               rows={4}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-slate-300 p-3.5 text-sm outline-none focus:border-brand-600"
+              className="mt-1 w-full rounded-xl border border-slate-300 p-3.5 text-sm outline-none focus:border-brand-primary"
             />
             {errors.description && (
               <p className="mt-1 text-xs text-rose-600">{errors.description}</p>
@@ -253,7 +296,7 @@ export default function NewComplaintPage() {
             <div className="mt-2 flex flex-wrap items-center gap-3">
               {photos.length < MAX_FILES && (
                 <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                  <Camera className="h-4 w-4 text-brand-600" />
+                  <Camera className="h-4 w-4 text-brand-primary" />
                   <span>{t('complaints.photoLimitHint')}</span>
                   <input
                     type="file"
@@ -295,12 +338,14 @@ export default function NewComplaintPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primaryDark disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             <span>{submitting ? t('complaints.submitting') : t('complaints.submit')}</span>
           </button>
         </form>
+          </>
+        )}
       </div>
 
       {/* Duplicate Warning Dialog */}
@@ -323,7 +368,7 @@ export default function NewComplaintPage() {
               </button>
               <Link
                 to={`/complaints/${duplicateId}`}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-brand-200 bg-brand-50 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-100"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-brand-primary/25 bg-brand-primarySoft px-4 text-sm font-semibold text-brand-primaryDark hover:bg-brand-primary/15"
               >
                 {t('complaints.viewExisting')}
               </Link>

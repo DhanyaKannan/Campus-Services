@@ -10,11 +10,21 @@ const passwordSchema = z
   .regex(/[^A-Za-z0-9]/, 'Password must include at least one special character');
 
 // Strict schema rejects any unexpected field such as "role"
+const rollNumberSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^[A-Za-z0-9/_-]{2,40}$/,
+    'Roll number must be 2–40 alphanumeric characters (/, _, - allowed)'
+  )
+  .transform((v) => v.toUpperCase());
+
 const registerSchema = z
   .object({
     name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
     email: z.string().trim().email('Valid email address is required').toLowerCase(),
     password: passwordSchema,
+    rollNumber: rollNumberSchema.optional(),
     hostelBlock: z.string().trim().max(40).optional().default(''),
     phone: z.string().trim().max(30).optional().default(''),
   })
@@ -42,6 +52,19 @@ const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+const updateProfileSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
+    phone: z.string().trim().max(30).optional().default(''),
+    dietPreference: z.enum(['', 'veg', 'non_veg']).optional(),
+  })
+  .strict();
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: passwordSchema,
+});
+
 module.exports = {
   passwordSchema,
   registerSchema,
@@ -50,4 +73,6 @@ module.exports = {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  updateProfileSchema,
+  changePasswordSchema,
 };

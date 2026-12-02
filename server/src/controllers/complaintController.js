@@ -54,6 +54,20 @@ const getComplaintDetail = asyncHandler(async (req, res) => {
   });
 });
 
+const acknowledgeComplaint = asyncHandler(async (req, res) => {
+  const complaint = await complaintService.acknowledgeComplaint({
+    user: req.user,
+    complaintId: req.params.id,
+    note: req.body.note,
+    ip: getClientIp(req),
+  });
+
+  return sendResponse(res, {
+    data: { complaint },
+    message: 'Complaint acknowledged',
+  });
+});
+
 const assignWorker = asyncHandler(async (req, res) => {
   const complaint = await complaintService.assignWorker({
     user: req.user,
@@ -81,6 +95,31 @@ const updateStatus = asyncHandler(async (req, res) => {
   return sendResponse(res, {
     data: { complaint },
     message: 'Complaint status updated',
+  });
+});
+
+const confirmResolution = asyncHandler(async (req, res) => {
+  const complaint = await complaintService.confirmResolution({
+    user: req.user,
+    complaintId: req.params.id,
+    note: req.body.note,
+  });
+
+  return sendResponse(res, {
+    data: { complaint },
+    message: 'Complaint resolution confirmed',
+  });
+});
+
+const nudgeComplaint = asyncHandler(async (req, res) => {
+  const complaint = await complaintService.nudgeComplaint({
+    user: req.user,
+    complaintId: req.params.id,
+  });
+
+  return sendResponse(res, {
+    data: { complaint },
+    message: 'Nudge sent to current complaint owner',
   });
 });
 
@@ -116,8 +155,11 @@ module.exports = {
   listMyComplaints,
   listQueueComplaints,
   getComplaintDetail,
+  acknowledgeComplaint,
   assignWorker,
   updateStatus,
+  confirmResolution,
+  nudgeComplaint,
   reopenComplaint,
   rateComplaint,
 };

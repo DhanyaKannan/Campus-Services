@@ -13,7 +13,7 @@ const eventVendorController = require('../controllers/eventVendorController');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, requireRole('student', 'warden', 'staff', 'admin'));
 
 router.get('/', validate({ query: listVendorsQuerySchema }), eventVendorController.listVendors);
 router.get('/:id', validate({ params: idParamSchema }), eventVendorController.getVendor);

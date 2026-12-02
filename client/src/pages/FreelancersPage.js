@@ -5,6 +5,8 @@ import { BadgeCheck, ExternalLink, MessageSquare, Phone, Search, ShieldBan } fro
 import api, { getErrorMessage } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import CopyPhoneButton from '../components/CopyPhoneButton';
+import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 
 const CATEGORIES = [
@@ -24,6 +26,8 @@ export default function FreelancersPage() {
   const isAdmin = user?.role === 'admin';
 
   const [freelancers, setFreelancers] = useState([]);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [availableOnly, setAvailableOnly] = useState(false);
@@ -38,7 +42,7 @@ export default function FreelancersPage() {
     setLoading(true);
     setError('');
     try {
-      const params = { limit: 50 };
+      const params = { page, limit: 12 };
       if (search.trim()) params.search = search.trim();
       if (category) params.category = category;
       if (availableOnly) params.available = 'true';
@@ -46,12 +50,13 @@ export default function FreelancersPage() {
 
       const res = await api.get('/freelancers', { params });
       setFreelancers(res.data?.data?.freelancers || []);
+      setMeta(res.data?.meta || null);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [search, category, availableOnly, isAdmin]);
+  }, [search, category, availableOnly, isAdmin, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchFreelancers, 250);
@@ -108,7 +113,7 @@ export default function FreelancersPage() {
         {user?.role === 'student' && (
           <Link
             to="/freelancers/me"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark"
           >
             {t('nav.myFreelancerProfile')}
           </Link>
@@ -121,7 +126,10 @@ export default function FreelancersPage() {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder={t('freelancers.searchPlaceholder')}
             className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm"
           />
@@ -129,7 +137,10 @@ export default function FreelancersPage() {
 
         <select
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setPage(1);
+          }}
           className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
         >
           <option value="">
@@ -146,8 +157,11 @@ export default function FreelancersPage() {
           <input
             type="checkbox"
             checked={availableOnly}
-            onChange={(e) => setAvailableOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-brand-600"
+            onChange={(e) => {
+              setAvailableOnly(e.target.checked);
+              setPage(1);
+            }}
+            className="h-4 w-4 rounded border-slate-300 text-brand-primary accent-brand-primary"
           />
           <span>{t('freelancers.availableOnly')}</span>
         </label>
@@ -173,11 +187,12 @@ export default function FreelancersPage() {
             return (
               <div
                 key={f._id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="campus-card-interactive relative flex flex-col justify-between overflow-hidden p-5"
               >
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-primary to-brand-accent" />
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
+                    <span className="rounded-lg bg-brand-primarySoft px-2.5 py-1 text-xs font-semibold text-brand-primaryDark">
                       {f.category}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -226,7 +241,7 @@ export default function FreelancersPage() {
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-primary hover:underline"
                         >
                           <ExternalLink className="h-3 w-3" />
                           <span>Portfolio {idx + 1}</span>
@@ -239,13 +254,16 @@ export default function FreelancersPage() {
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
                   <div className="flex flex-wrap items-center gap-2">
                     {f.phone ? (
-                      <a
-                        href={`tel:${f.phone.replace(/\s+/g, '')}`}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700"
-                      >
-                        <Phone className="h-4 w-4" />
-                        <span>{f.phone}</span>
-                      </a>
+                      <>
+                        <a
+                          href={`tel:${f.phone.replace(/\s+/g, '')}`}
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          <Phone className="h-4 w-4" />
+                          <span>{f.phone}</span>
+                        </a>
+                        <CopyPhoneButton phone={f.phone} className="min-h-[44px]" />
+                      </>
                     ) : (
                       <span className="text-xs text-slate-500">{t('freelancers.phoneHidden')}</span>
                     )}
@@ -257,7 +275,7 @@ export default function FreelancersPage() {
                           setRequestTarget(f);
                           setRequestMsg('');
                         }}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-xs font-semibold text-white hover:bg-brand-700"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand-primary px-3.5 text-xs font-semibold text-white hover:bg-brand-primaryDark"
                       >
                         <MessageSquare className="h-4 w-4" />
                         <span>{t('freelancers.sendRequest')}</span>
@@ -290,6 +308,8 @@ export default function FreelancersPage() {
         </div>
       )}
 
+      <Pagination meta={meta} onPageChange={setPage} />
+
       {requestTarget && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
@@ -317,7 +337,7 @@ export default function FreelancersPage() {
                 <button
                   type="submit"
                   disabled={sending || requestMsg.trim().length < 5}
-                  className="min-h-[44px] rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
                 >
                   {t('freelancers.sendRequest')}
                 </button>

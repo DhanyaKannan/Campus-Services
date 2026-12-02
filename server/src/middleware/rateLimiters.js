@@ -77,6 +77,24 @@ const contactRequestLimiter = createRateLimiter({
   message: 'Too many contact requests. Please try again later.',
 });
 
+const gateVerifyLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  message: 'Too many gate verification requests. Please slow down and try again.',
+});
+
+const urgentNoticeEmailLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many urgent notice email broadcasts. Please try again later.',
+});
+
+const attendanceMarkLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Too many attendance marking attempts. Please slow down and try again.',
+});
+
 module.exports = {
   createRateLimiter,
   registerLimiter,
@@ -89,4 +107,7 @@ module.exports = {
   claimLimiter,
   pickupVerifyLimiter,
   contactRequestLimiter,
+  gateVerifyLimiter,
+  urgentNoticeEmailLimiter,
+  attendanceMarkLimiter,
 };

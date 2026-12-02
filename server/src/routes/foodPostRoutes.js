@@ -17,8 +17,8 @@ const router = express.Router();
 
 router.use(authenticate);
 
-router.get('/analytics', foodRescueController.getAnalytics);
-router.get('/', validate({ query: listFoodPostsQuerySchema }), foodRescueController.listFoodPosts);
+router.get('/analytics', requireRole('student', 'warden', 'staff', 'admin'), foodRescueController.getAnalytics);
+router.get('/', requireRole('student', 'warden', 'staff', 'admin'), validate({ query: listFoodPostsQuerySchema }), foodRescueController.listFoodPosts);
 router.post(
   '/',
   requireRole('warden', 'staff', 'admin'),

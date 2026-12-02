@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { BadgeCheck, BarChart3, ShieldBan } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext';
+import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { formatIST } from '../utils/date';
 import AdminUsersPage from './AdminUsersPage';
 import ComplaintQueuePage from './ComplaintQueuePage';
 
-function BarRow({ label, value, max, colorClass = 'bg-brand-600' }) {
+function BarRow({ label, value, max, colorClass = 'bg-brand-primary' }) {
   const pct = max > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0;
   return (
     <div className="space-y-1">
@@ -43,6 +44,8 @@ export default function AdminConsolePage() {
 
   // Audit logs state
   const [logs, setLogs] = useState([]);
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditMeta, setAuditMeta] = useState(null);
   const [logsLoading, setLogsLoading] = useState(false);
   const [auditFilters, setAuditFilters] = useState({ action: '', targetModel: '', actorRole: '' });
 
@@ -80,19 +83,20 @@ export default function AdminConsolePage() {
   const loadAuditLogs = useCallback(async () => {
     setLogsLoading(true);
     try {
-      const params = { limit: 50 };
+      const params = { page: auditPage, limit: 25 };
       if (auditFilters.action.trim()) params.action = auditFilters.action.trim();
       if (auditFilters.targetModel.trim()) params.targetModel = auditFilters.targetModel.trim();
       if (auditFilters.actorRole) params.actorRole = auditFilters.actorRole;
 
       const res = await api.get('/admin/audit-logs', { params });
       setLogs(res.data?.data?.logs || []);
+      setAuditMeta(res.data?.meta || null);
     } catch (err) {
       showToast(getErrorMessage(err), 'error');
     } finally {
       setLogsLoading(false);
     }
-  }, [auditFilters, showToast]);
+  }, [auditFilters, auditPage, showToast]);
 
   useEffect(() => {
     if (tab === 'analytics') loadAnalytics();
@@ -155,7 +159,7 @@ export default function AdminConsolePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2">
+      <div className="campus-card flex flex-wrap gap-2 p-2">
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -163,8 +167,8 @@ export default function AdminConsolePage() {
             onClick={() => setTab(item.id)}
             className={`min-h-[44px] rounded-xl px-4 text-sm font-semibold transition ${
               tab === item.id
-                ? 'bg-brand-600 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
+                ? 'bg-brand-primary text-white shadow-sm shadow-brand-primary/20'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-brand-ink'
             }`}
           >
             {item.label}
@@ -182,51 +186,51 @@ export default function AdminConsolePage() {
           ) : analytics ? (
             <>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="campus-card p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t('adminConsole.metrics.totalComplaints')}
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-slate-900">
+                  <p className="mt-1.5 text-3xl font-extrabold text-slate-900">
                     {analytics.complaints.total}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="campus-card p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t('adminConsole.metrics.overdueComplaints')}
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-rose-600">
+                  <p className="mt-1.5 text-3xl font-extrabold text-rose-600">
                     {analytics.complaints.overdue}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="campus-card p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t('adminConsole.metrics.avgResolutionHours')}
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-brand-600">
+                  <p className="mt-1.5 text-3xl font-extrabold text-brand-primary">
                     {analytics.complaints.averageResolutionHours}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="campus-card p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t('adminConsole.metrics.portionsRescued')}
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-emerald-600">
+                  <p className="mt-1.5 text-3xl font-extrabold text-emerald-600">
                     {analytics.foodRescue.portionsRescued}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="campus-card p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t('adminConsole.metrics.portionsWaste')}
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-amber-600">
+                  <p className="mt-1.5 text-3xl font-extrabold text-amber-600">
                     {analytics.foodRescue.portionsExpiredUnclaimed}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="campus-card p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t('adminConsole.metrics.noShows')}
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-slate-800">
+                  <p className="mt-1.5 text-3xl font-extrabold text-slate-800">
                     {analytics.foodRescue.noShowCount}
                   </p>
                 </div>
@@ -234,9 +238,9 @@ export default function AdminConsolePage() {
 
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                 {/* Complaints Bar Chart */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                <div className="campus-card space-y-3 p-5">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <BarChart3 className="h-4 w-4 text-brand-600" />
+                    <BarChart3 className="h-4 w-4 text-brand-primary" />
                     <span>{t('adminConsole.metrics.complaintsBreakdown')}</span>
                   </h3>
                   <BarRow
@@ -249,7 +253,7 @@ export default function AdminConsolePage() {
                     label={t('adminConsole.metrics.inProgressComplaints')}
                     value={analytics.complaints.inProgress}
                     max={analytics.complaints.total || 1}
-                    colorClass="bg-blue-600"
+                    colorClass="bg-info"
                   />
                   <BarRow
                     label={t('adminConsole.metrics.resolvedComplaints')}
@@ -261,7 +265,7 @@ export default function AdminConsolePage() {
 
                 {/* Food Rescue Chart */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
                     <BarChart3 className="h-4 w-4 text-emerald-600" />
                     <span>{t('adminConsole.metrics.foodImpact')}</span>
                   </h3>
@@ -285,7 +289,7 @@ export default function AdminConsolePage() {
                           label={t('adminConsole.metrics.portionsClaimed')}
                           value={analytics.foodRescue.portionsClaimed}
                           max={maxFood}
-                          colorClass="bg-brand-600"
+                          colorClass="bg-brand-primary"
                         />
                         <BarRow
                           label={t('adminConsole.metrics.portionsWaste')}
@@ -300,8 +304,8 @@ export default function AdminConsolePage() {
 
                 {/* Workers Per Trade */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <BarChart3 className="h-4 w-4 text-brand-600" />
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
+                    <BarChart3 className="h-4 w-4 text-brand-primary" />
                     <span>{t('adminConsole.metrics.workersPerTrade')}</span>
                   </h3>
                   {(() => {
@@ -439,23 +443,23 @@ export default function AdminConsolePage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Link
             to="/contacts"
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-400"
+            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-primary/50"
           >
-            <h3 className="text-base font-bold text-slate-900">{t('nav.managementContacts')}</h3>
+            <h3 className="text-base font-bold text-brand-ink">{t('nav.managementContacts')}</h3>
             <p className="mt-1 text-sm text-slate-600">{t('dashboard.cards.contactsDesc')}</p>
           </Link>
           <Link
             to="/workers"
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-400"
+            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-primary/50"
           >
-            <h3 className="text-base font-bold text-slate-900">{t('nav.maintenanceDirectory')}</h3>
+            <h3 className="text-base font-bold text-brand-ink">{t('nav.maintenanceDirectory')}</h3>
             <p className="mt-1 text-sm text-slate-600">{t('dashboard.cards.workersDesc')}</p>
           </Link>
           <Link
             to="/vendors"
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-400"
+            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-primary/50"
           >
-            <h3 className="text-base font-bold text-slate-900">{t('nav.eventVendors')}</h3>
+            <h3 className="text-base font-bold text-brand-ink">{t('nav.eventVendors')}</h3>
             <p className="mt-1 text-sm text-slate-600">{t('dashboard.cards.vendorsDesc')}</p>
           </Link>
         </div>
@@ -471,20 +475,29 @@ export default function AdminConsolePage() {
             <input
               type="text"
               value={auditFilters.action}
-              onChange={(e) => setAuditFilters({ ...auditFilters, action: e.target.value })}
+              onChange={(e) => {
+                setAuditFilters({ ...auditFilters, action: e.target.value });
+                setAuditPage(1);
+              }}
               placeholder={t('adminConsole.audit.action')}
               className="min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
             />
             <input
               type="text"
               value={auditFilters.targetModel}
-              onChange={(e) => setAuditFilters({ ...auditFilters, targetModel: e.target.value })}
+              onChange={(e) => {
+                setAuditFilters({ ...auditFilters, targetModel: e.target.value });
+                setAuditPage(1);
+              }}
               placeholder={t('adminConsole.audit.targetModel')}
               className="min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
             />
             <select
               value={auditFilters.actorRole}
-              onChange={(e) => setAuditFilters({ ...auditFilters, actorRole: e.target.value })}
+              onChange={(e) => {
+                setAuditFilters({ ...auditFilters, actorRole: e.target.value });
+                setAuditPage(1);
+              }}
               className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
             >
               <option value="">
@@ -532,6 +545,8 @@ export default function AdminConsolePage() {
               </table>
             </div>
           )}
+
+          <Pagination meta={auditMeta} onPageChange={setAuditPage} />
         </div>
       )}
     </div>

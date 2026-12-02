@@ -106,6 +106,24 @@ const complaintSchema = new mongoose.Schema(
       trim: true,
       maxlength: 40,
     },
+    blockId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'HostelBlock',
+      default: null,
+      index: true,
+    },
+    hostelType: {
+      type: String,
+      enum: ['boys', 'girls', ''],
+      default: '',
+      index: true,
+    },
+    level: {
+      type: String,
+      enum: ['UG', 'PG', ''],
+      default: '',
+      index: true,
+    },
     roomNumber: {
       type: String,
       required: true,
@@ -163,9 +181,66 @@ const complaintSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    ackDueAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    resolveDueAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    acknowledgedAt: {
+      type: Date,
+      default: null,
+    },
+    acknowledgedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    currentOwnerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    escalationLevel: {
+      type: Number,
+      enum: [0, 1, 2],
+      default: 0,
+      index: true,
+    },
     escalatedAt: {
       type: Date,
       default: null,
+    },
+    isStale: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    staleAt: {
+      type: Date,
+      default: null,
+    },
+    lastNudgedAt: {
+      type: Date,
+      default: null,
+    },
+    nudgeCount: {
+      type: Number,
+      default: 0,
+    },
+    studentConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    autoCloseAt: {
+      type: Date,
+      default: null,
+      index: true,
     },
   },
   {
@@ -176,6 +251,7 @@ const complaintSchema = new mongoose.Schema(
 complaintSchema.plugin(softDeletePlugin);
 
 complaintSchema.index({ hostelBlock: 1, status: 1 });
+complaintSchema.index({ blockId: 1, level: 1, status: 1 });
 complaintSchema.index({ studentId: 1, createdAt: -1 });
 
 const Complaint = mongoose.model('Complaint', complaintSchema);

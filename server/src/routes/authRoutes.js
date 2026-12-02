@@ -9,7 +9,9 @@ const {
   refreshLimiter,
   forgotPasswordLimiter,
   resetPasswordLimiter,
+  uploadLimiter,
 } = require('../middleware/rateLimiters');
+const { uploadProfilePhoto } = require('../middleware/upload');
 const {
   registerSchema,
   verifyEmailSchema,
@@ -17,6 +19,8 @@ const {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  updateProfileSchema,
+  changePasswordSchema,
 } = require('../validators/authValidators');
 const authController = require('../controllers/authController');
 
@@ -47,5 +51,21 @@ router.post(
   authController.resetPassword
 );
 router.get('/me', authenticate, authController.me);
+router.patch('/profile', authenticate, validate({ body: updateProfileSchema }), authController.updateProfile);
+router.post(
+  '/change-password',
+  authenticate,
+  validate({ body: changePasswordSchema }),
+  authController.changePassword
+);
+router.post('/logout-all', authenticate, authController.logoutAll);
+router.post(
+  '/profile-photo',
+  authenticate,
+  uploadLimiter,
+  uploadProfilePhoto,
+  authController.uploadProfilePhoto
+);
+router.delete('/profile-photo', authenticate, authController.deleteProfilePhoto);
 
 module.exports = router;

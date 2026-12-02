@@ -250,7 +250,7 @@ export default function NewFoodPostPage() {
 
           <div>
             <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-sm font-medium text-slate-700 hover:bg-slate-100">
-              <Camera className="h-4 w-4 text-brand-600" />
+              <Camera className="h-4 w-4 text-brand-primary" />
               <span>{photo ? photo.name : t('food.photoOptional')}</span>
               <input
                 type="file"
@@ -264,7 +264,7 @@ export default function NewFoodPostPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             <span>{t('food.postTitle')}</span>

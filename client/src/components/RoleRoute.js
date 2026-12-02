@@ -5,7 +5,9 @@ export default function RoleRoute({ roles, children }) {
   const { user } = useAuth();
 
   if (!user || !roles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
+    const fallback =
+      user?.role === 'security' ? '/gate' : user?.role === 'office' ? '/fees' : '/dashboard';
+    return <Navigate to={fallback} replace />;
   }
 
   return children;

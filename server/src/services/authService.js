@@ -3,8 +3,11 @@ const bcrypt = require('bcryptjs');
 const { env } = require('../config/env');
 const ApiError = require('../utils/ApiError');
 const { User } = require('../models/User');
+const FileRecord = require('../models/FileRecord');
 const RefreshToken = require('../models/RefreshToken');
 const LoginAttempt = require('../models/LoginAttempt');
+const { sanitizeAndEncodeImage } = require('../middleware/upload');
+const { getStorageDriver } = require('../storage');
 const {
   hashToken,
   signAccessToken,
@@ -13,6 +16,7 @@ const {
   generatePasswordResetToken,
 } = require('../utils/tokens');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/mailer');
+const { linkAllocationOnVerify } = require('./hostelService');
 
 const BCRYPT_ROUNDS = 12;
 const MAX_LOGIN_FAILURES = 5;
@@ -41,7 +45,7 @@ async function issueTokenPair({ user, ip, userAgent, familyId = null }) {
   return { accessToken, refreshToken: rawToken };
 }
 
-async function registerStudent({ name, email, password, hostelBlock, phone }) {
+async function registerStudent({ name, email, password, rollNumber, phone }) {
   if (!isAllowedEmailDomain(email)) {
     throw new ApiError(403, 'Invalid or unauthorized email address');
   }
@@ -49,6 +53,14 @@ async function registerStudent({ name, email, password, hostelBlock, phone }) {
   const existing = await User.findOne({ email });
   if (existing) {
     throw new ApiError(409, 'An account with this email already exists');
+  }
+
+  const normalizedRoll = rollNumber ? rollNumber.trim().toUpperCase() : '';
+  if (normalizedRoll) {
+    const existingRoll = await User.findOne({ rollNumber: normalizedRoll });
+    if (existingRoll) {
+      throw new ApiError(409, 'An account with this roll number already exists');
+    }
   }
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -59,7 +71,9 @@ async function registerStudent({ name, email, password, hostelBlock, phone }) {
     email,
     passwordHash,
     role: 'student',
-    hostelBlock: hostelBlock || '',
+    rollNumber: normalizedRoll,
+    allocationStatus: 'pending',
+    hostelBlock: '',
     phone: phone || '',
     isActive: true,
     emailVerified: false,
@@ -94,6 +108,8 @@ async function verifyEmailToken(rawToken) {
   user.verificationTokenHash = null;
   user.verificationExpiresAt = null;
   await user.save();
+
+  await linkAllocationOnVerify(user);
 
   return user.toJSON();
 }
@@ -297,6 +313,126 @@ async function resetPassword({ token, password }) {
   await LoginAttempt.deleteMany({ email: user.email });
 }
 
+async function updateProfile({ userId, name, phone, dietPreference }) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+  user.name = name;
+  user.phone = phone || '';
+  if (dietPreference !== undefined) {
+    user.dietPreference = dietPreference;
+  }
+  await user.save();
+  return user.toJSON();
+}
+
+async function changePassword({ userId, currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) {
+    throw new ApiError(401, 'Current password is incorrect');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  await user.save();
+
+  await RefreshToken.updateMany(
+    { userId: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  );
+  await LoginAttempt.deleteMany({ email: user.email });
+}
+
+async function logoutAllSessions(userId) {
+  await RefreshToken.updateMany(
+    { userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  );
+}
+
+async function uploadProfilePhoto({ userId, file, consent }) {
+  if (!consent) {
+    throw new ApiError(400, 'Explicit consent is required to upload a gate identification photo');
+  }
+  if (!file || !file.buffer) {
+    throw new ApiError(400, 'Photo file is required');
+  }
+
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const processed = await sanitizeAndEncodeImage(file.buffer);
+  const driver = getStorageDriver();
+  const storageKey = await driver.saveBuffer({
+    fileName: processed.fileName,
+    buffer: processed.buffer,
+    contentType: processed.mime,
+  });
+
+  try {
+    await FileRecord.create({
+      fileId: processed.fileId,
+      driver: driver.driverName,
+      storageKey,
+      mime: processed.mime,
+      size: processed.size,
+      module: 'user_profile',
+      refId: user._id,
+      uploadedBy: user._id,
+    });
+
+    if (user.profilePhoto?.fileId) {
+      const oldRec = await FileRecord.findOneAndDelete({ fileId: user.profilePhoto.fileId });
+      if (oldRec) {
+        const oldDriver = getStorageDriver(oldRec.driver);
+        await oldDriver.deleteFile(oldRec.storageKey).catch(() => {});
+      }
+    }
+
+    user.profilePhoto = {
+      fileId: processed.fileId,
+      mime: processed.mime,
+      size: processed.size,
+    };
+    user.profilePhotoConsent = true;
+    user.profilePhotoConsentAt = new Date();
+    await user.save();
+
+    return user.toJSON();
+  } catch (err) {
+    await driver.deleteFile(storageKey).catch(() => {});
+    throw err;
+  }
+}
+
+async function deleteProfilePhoto({ userId }) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (user.profilePhoto?.fileId) {
+    const oldRec = await FileRecord.findOneAndDelete({ fileId: user.profilePhoto.fileId });
+    if (oldRec) {
+      const oldDriver = getStorageDriver(oldRec.driver);
+      await oldDriver.deleteFile(oldRec.storageKey).catch(() => {});
+    }
+  }
+
+  user.profilePhoto = null;
+  user.profilePhotoConsent = false;
+  user.profilePhotoConsentAt = null;
+  await user.save();
+  return user.toJSON();
+}
+
 module.exports = {
   registerStudent,
   verifyEmailToken,
@@ -306,4 +442,9 @@ module.exports = {
   logoutSession,
   forgotPassword,
   resetPassword,
+  updateProfile,
+  changePassword,
+  logoutAllSessions,
+  uploadProfilePhoto,
+  deleteProfilePhoto,
 };

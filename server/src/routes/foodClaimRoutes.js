@@ -24,4 +24,11 @@ router.post(
   foodRescueController.verifyPickup
 );
 
+router.post(
+  '/:id/cancel',
+  requireRole('student', 'staff', 'warden'),
+  validate({ params: idParamSchema }),
+  foodRescueController.cancelClaim
+);
+
 module.exports = router;

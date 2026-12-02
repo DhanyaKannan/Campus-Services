@@ -78,6 +78,34 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const res = await api.get('/auth/me');
+    const fetchedUser = res.data.data.user;
+    setUser(fetchedUser);
+    return fetchedUser;
+  }, []);
+
+  const updateProfile = useCallback(async (payload) => {
+    const res = await api.patch('/auth/profile', payload);
+    const updatedUser = res.data.data.user;
+    setUser(updatedUser);
+    return updatedUser;
+  }, []);
+
+  const changePassword = useCallback(async (payload) => {
+    const res = await api.post('/auth/change-password', payload);
+    return res.data;
+  }, []);
+
+  const logoutAll = useCallback(async () => {
+    try {
+      await api.post('/auth/logout-all');
+    } finally {
+      setAccessToken(null);
+      setUser(null);
+    }
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -91,6 +119,10 @@ export function AuthProvider({ children }) {
         forgotPassword,
         resetPassword,
         logout,
+        refreshUser,
+        updateProfile,
+        changePassword,
+        logoutAll,
       }}
     >
       {children}

@@ -12,7 +12,7 @@ const managementContactController = require('../controllers/managementContactCon
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, requireRole('student', 'warden', 'staff', 'admin'));
 
 router.get('/', validate({ query: listContactsQuerySchema }), managementContactController.listContacts);
 router.post(

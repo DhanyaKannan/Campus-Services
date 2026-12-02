@@ -5,6 +5,8 @@ import { AlertTriangle, Clock, MapPin, Phone, Plus, ShieldAlert, Utensils } from
 import api, { getErrorMessage } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import CopyPhoneButton from '../components/CopyPhoneButton';
+import Pagination from '../components/Pagination';
 import PrivatePhoto from '../components/PrivatePhoto';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { formatCountdown, formatIST } from '../utils/date';
@@ -20,6 +22,8 @@ export default function FoodFeedPage() {
   const [posts, setPosts] = useState([]);
   const [dietaryFilter, setDietaryFilter] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
@@ -42,17 +46,18 @@ export default function FoodFeedPage() {
     setLoading(true);
     setError('');
     try {
-      const params = { limit: 30 };
+      const params = { page, limit: 12 };
       if (dietaryFilter) params.dietaryType = dietaryFilter;
       if (sourceFilter) params.source = sourceFilter;
       const res = await api.get('/food-posts', { params });
       setPosts(res.data?.data?.posts || []);
+      setMeta(res.data?.meta || null);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [dietaryFilter, sourceFilter]);
+  }, [dietaryFilter, sourceFilter, page]);
 
   useEffect(() => {
     fetchPosts();
@@ -128,7 +133,7 @@ export default function FoodFeedPage() {
           {canPost && (
             <Link
               to="/food/new"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark"
             >
               <Plus className="h-4 w-4" />
               <span>{t('nav.postFood')}</span>
@@ -147,7 +152,10 @@ export default function FoodFeedPage() {
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
         <select
           value={dietaryFilter}
-          onChange={(e) => setDietaryFilter(e.target.value)}
+          onChange={(e) => {
+            setDietaryFilter(e.target.value);
+            setPage(1);
+          }}
           className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
         >
           <option value="">
@@ -162,7 +170,10 @@ export default function FoodFeedPage() {
 
         <select
           value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value)}
+          onChange={(e) => {
+            setSourceFilter(e.target.value);
+            setPage(1);
+          }}
           className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
         >
           <option value="">
@@ -197,8 +208,9 @@ export default function FoodFeedPage() {
             return (
               <div
                 key={post._id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="campus-card-interactive relative flex flex-col justify-between overflow-hidden p-5"
               >
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-500" />
                 <div className="space-y-3">
                   {post.photoFileId && (
                     <PrivatePhoto
@@ -210,7 +222,7 @@ export default function FoodFeedPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap gap-1.5">
-                      <span className="rounded-lg bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
+                      <span className="rounded-lg bg-brand-primarySoft px-2.5 py-0.5 text-xs font-semibold text-brand-primaryDark">
                         {t(`food.sources.${post.source}`)}
                       </span>
                       <span className="rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
@@ -263,15 +275,16 @@ export default function FoodFeedPage() {
                       <MapPin className="h-3.5 w-3.5 text-slate-400" />
                       <span>{post.pickupLocation}</span>
                     </p>
-                    <p className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5 text-slate-400" />
                       <a
                         href={`tel:${post.contactPhone.replace(/\s+/g, '')}`}
-                        className="font-semibold text-brand-600 hover:underline"
+                        className="font-semibold text-brand-primary hover:underline"
                       >
                         {post.contactPhone}
                       </a>
-                    </p>
+                      <CopyPhoneButton phone={post.contactPhone} className="min-h-[30px] px-2 py-0.5" />
+                    </div>
                   </div>
                 </div>
 
@@ -280,7 +293,7 @@ export default function FoodFeedPage() {
                     <button
                       type="button"
                       onClick={() => openClaimModal(post)}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 text-sm font-bold text-brand-accentText hover:brightness-95"
                     >
                       <Utensils className="h-4 w-4" />
                       <span>{t('food.claimButton')}</span>
@@ -306,6 +319,8 @@ export default function FoodFeedPage() {
           })}
         </div>
       )}
+
+      <Pagination meta={meta} onPageChange={setPage} />
 
       {/* Claim Modal */}
       {claimPost && (
@@ -334,7 +349,7 @@ export default function FoodFeedPage() {
                   </button>
                   <Link
                     to="/food/my-claims"
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white"
+                    className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white"
                   >
                     {t('nav.myFoodClaims')}
                   </Link>
@@ -367,7 +382,7 @@ export default function FoodFeedPage() {
                     type="checkbox"
                     checked={acknowledged}
                     onChange={(e) => setAcknowledged(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-primary accent-brand-primary"
                   />
                   <span>{t('food.disclaimerText')}</span>
                 </label>
@@ -383,7 +398,7 @@ export default function FoodFeedPage() {
                   <button
                     type="submit"
                     disabled={claiming || !acknowledged}
-                    className="min-h-[44px] rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                    className="min-h-[44px] rounded-xl bg-brand-accent px-4 text-sm font-bold text-brand-accentText hover:brightness-95 disabled:opacity-60"
                   >
                     {claiming ? t('food.claiming') : t('food.confirmClaim')}
                   </button>

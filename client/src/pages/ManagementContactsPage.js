@@ -4,6 +4,7 @@ import { Building, Pencil, Phone, Plus, Search, Trash2 } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import CopyPhoneButton from '../components/CopyPhoneButton';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 
 const INITIAL_FORM = {
@@ -134,7 +135,7 @@ export default function ManagementContactsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+            className="campus-btn-primary"
           >
             <Plus className="h-4 w-4" />
             <span>{t('app.create')}</span>
@@ -149,7 +150,7 @@ export default function ManagementContactsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('contacts.searchPlaceholder')}
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+          className="campus-input bg-white pl-10"
         />
       </div>
 
@@ -164,10 +165,11 @@ export default function ManagementContactsPage() {
           {contacts.map((contact) => (
             <div
               key={contact._id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="campus-card-interactive relative flex flex-col justify-between overflow-hidden p-5"
             >
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
               <div>
-                <span className="inline-block rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
+                <span className="inline-block rounded-lg bg-brand-primarySoft px-2.5 py-1 text-xs font-semibold text-brand-primaryDark">
                   {contact.title}
                 </span>
                 <h3 className="mt-3 text-lg font-bold text-slate-900">{contact.name}</h3>
@@ -178,15 +180,18 @@ export default function ManagementContactsPage() {
               </div>
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                <a
-                  href={`tel:${contact.phone.replace(/\s+/g, '')}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                >
-                  <Phone className="h-4 w-4" />
-                  <span>
-                    {t('contacts.callNow')}: {contact.phone}
-                  </span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`tel:${contact.phone.replace(/\s+/g, '')}`}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    <Phone className="h-4 w-4" />
+                    <span>
+                      {t('contacts.callNow')}: {contact.phone}
+                    </span>
+                  </a>
+                  <CopyPhoneButton phone={contact.phone} className="min-h-[44px]" />
+                </div>
 
                 {isAdmin && (
                   <div className="flex items-center gap-2">
@@ -295,7 +300,7 @@ export default function ManagementContactsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
                 >
                   {t('app.save')}
                 </button>

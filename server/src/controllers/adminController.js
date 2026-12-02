@@ -8,7 +8,7 @@ const { Complaint, UNRESOLVED_STATUSES } = require('../models/Complaint');
 const { EventVendor } = require('../models/EventVendor');
 const { FreelancerProfile } = require('../models/FreelancerProfile');
 const { getFoodRescueAnalytics } = require('../services/foodRescueService');
-const { OVERDUE_HOURS } = require('../services/complaintService');
+const { OVERDUE_HOURS, STALE_DAYS } = require('../services/complaintService');
 const { recordAuditLog, getClientIp } = require('../utils/audit');
 const { sendResponse, parsePagination, buildPaginationMeta, asyncHandler } = require('../utils/response');
 const { escapeRegex } = require('../utils/regex');
@@ -51,7 +51,7 @@ const listUsers = asyncHandler(async (req, res) => {
 
 const changeUserRole = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { role, hostelBlock, hostelBlocks } = req.body;
+  const { role, hostelBlock, hostelBlocks, canPostNotices, messId } = req.body;
 
   const user = await User.findById(id);
   if (!user) {
@@ -66,6 +66,8 @@ const changeUserRole = asyncHandler(async (req, res) => {
     role: user.role,
     hostelBlock: user.hostelBlock,
     hostelBlocks: user.hostelBlocks,
+    canPostNotices: user.canPostNotices,
+    messId: user.messId,
   };
 
   user.role = role;
@@ -75,12 +77,20 @@ const changeUserRole = asyncHandler(async (req, res) => {
   if (hostelBlocks !== undefined) {
     user.hostelBlocks = hostelBlocks;
   }
+  if (canPostNotices !== undefined) {
+    user.canPostNotices = Boolean(canPostNotices);
+  }
+  if (messId !== undefined) {
+    user.messId = messId;
+  }
   await user.save();
 
   const after = {
     role: user.role,
     hostelBlock: user.hostelBlock,
     hostelBlocks: user.hostelBlocks,
+    canPostNotices: user.canPostNotices,
+    messId: user.messId,
   };
 
   await recordAuditLog({
@@ -171,6 +181,7 @@ const unlockUser = asyncHandler(async (req, res) => {
 const getAnalytics = asyncHandler(async (_req, res) => {
   const now = new Date();
   const overdueCutoff = new Date(now.getTime() - OVERDUE_HOURS * 60 * 60 * 1000);
+  const staleCutoff = new Date(now.getTime() - STALE_DAYS * 24 * 60 * 60 * 1000);
 
   const [
     complaintTotal,
@@ -178,6 +189,7 @@ const getAnalytics = asyncHandler(async (_req, res) => {
     complaintInProgress,
     complaintResolved,
     complaintOverdue,
+    complaintStale,
     resolutionAvgAgg,
     foodRescue,
     pendingWorkers,
@@ -191,7 +203,11 @@ const getAnalytics = asyncHandler(async (_req, res) => {
     Complaint.countDocuments({ status: { $in: ['resolved', 'closed'] } }),
     Complaint.countDocuments({
       status: { $in: UNRESOLVED_STATUSES },
-      createdAt: { $lte: overdueCutoff },
+      $or: [{ createdAt: { $lte: overdueCutoff } }, { resolveDueAt: { $lte: now } }],
+    }),
+    Complaint.countDocuments({
+      status: { $in: UNRESOLVED_STATUSES },
+      $or: [{ isStale: true }, { createdAt: { $lte: staleCutoff } }],
     }),
     Complaint.aggregate([
       { $match: { resolvedAt: { $ne: null } } },
@@ -229,6 +245,7 @@ const getAnalytics = asyncHandler(async (_req, res) => {
           inProgress: complaintInProgress,
           resolved: complaintResolved,
           overdue: complaintOverdue,
+          stale: complaintStale,
           averageResolutionHours,
         },
         foodRescue,

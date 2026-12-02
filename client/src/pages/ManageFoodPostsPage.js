@@ -102,7 +102,7 @@ export default function ManageFoodPostsPage() {
                 <button
                   type="button"
                   onClick={() => loadClaims(post._id)}
-                  className="min-h-[44px] rounded-xl border border-brand-200 bg-brand-50 px-4 text-xs font-semibold text-brand-700 hover:bg-brand-100"
+                  className="min-h-[44px] rounded-xl border border-brand-primary/25 bg-brand-primarySoft px-4 text-xs font-semibold text-brand-primaryDark hover:bg-brand-primary/15"
                 >
                   {t('food.viewClaims')}
                 </button>

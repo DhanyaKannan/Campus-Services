@@ -4,6 +4,8 @@ import { BadgeCheck, Pencil, Phone, Plus, Search, ShieldAlert, Trash2 } from 'lu
 import api, { getErrorMessage } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import CopyPhoneButton from '../components/CopyPhoneButton';
+import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 
 const TRADES = ['mason', 'painter', 'electrician', 'carpenter', 'plumber', 'other'];
@@ -179,7 +181,7 @@ export default function MaintenanceDirectoryPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primaryDark"
           >
             <Plus className="h-4 w-4" />
             <span>{t('app.create')}</span>
@@ -199,7 +201,7 @@ export default function MaintenanceDirectoryPage() {
               setSearch(e.target.value);
             }}
             placeholder={t('workers.searchPlaceholder')}
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-600"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-primary"
           />
         </div>
 
@@ -263,7 +265,7 @@ export default function MaintenanceDirectoryPage() {
                 setPage(1);
                 setIncludeUnconsented(e.target.checked);
               }}
-              className="h-4 w-4 rounded border-slate-300 text-brand-600"
+              className="h-4 w-4 rounded border-slate-300 text-brand-primary accent-brand-primary"
             />
             <span>{t('workers.includeUnconsented')}</span>
           </label>
@@ -296,11 +298,12 @@ export default function MaintenanceDirectoryPage() {
               return (
                 <div
                   key={w._id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="campus-card-interactive relative flex flex-col justify-between overflow-hidden p-5"
                 >
+                  <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
+                      <span className="rounded-lg bg-brand-primarySoft px-2.5 py-1 text-xs font-semibold text-brand-primaryDark">
                         {t(`workers.trades.${w.trade}`)}
                       </span>
                       <div className="flex items-center gap-2">
@@ -348,15 +351,18 @@ export default function MaintenanceDirectoryPage() {
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                    <a
-                      href={`tel:${w.phone.replace(/\s+/g, '')}`}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                    >
-                      <Phone className="h-4 w-4" />
-                      <span>
-                        {t('workers.call')}: {w.phone}
-                      </span>
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`tel:${w.phone.replace(/\s+/g, '')}`}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                      >
+                        <Phone className="h-4 w-4" />
+                        <span>
+                          {t('workers.call')}: {w.phone}
+                        </span>
+                      </a>
+                      <CopyPhoneButton phone={w.phone} className="min-h-[44px]" />
+                    </div>
 
                     {isAdmin && (
                       <div className="flex flex-wrap items-center gap-2">
@@ -389,29 +395,7 @@ export default function MaintenanceDirectoryPage() {
             })}
           </div>
 
-          {meta.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium disabled:opacity-40"
-              >
-                Prev
-              </button>
-              <span className="text-sm text-slate-600">
-                {meta.page} / {meta.totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={page >= meta.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          )}
+          <Pagination meta={meta} onPageChange={setPage} />
         </>
       )}
 
@@ -540,7 +524,7 @@ export default function MaintenanceDirectoryPage() {
                   type="checkbox"
                   checked={form.consentGiven}
                   onChange={(e) => setForm({ ...form, consentGiven: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-300 text-brand-600"
+                  className="h-4 w-4 rounded border-slate-300 text-brand-primary accent-brand-primary"
                 />
                 <span>{t('workers.consentGiven')}</span>
               </label>
@@ -556,7 +540,7 @@ export default function MaintenanceDirectoryPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
                 >
                   {t('app.save')}
                 </button>

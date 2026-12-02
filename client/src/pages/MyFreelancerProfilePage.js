@@ -229,7 +229,7 @@ export default function MyFreelancerProfilePage() {
               type="checkbox"
               checked={form.isAvailable}
               onChange={(e) => setForm({ ...form, isAvailable: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-300 text-brand-600"
+              className="h-4 w-4 rounded border-slate-300 text-brand-primary accent-brand-primary"
             />
             <span>{t('freelancers.isAvailable')}</span>
           </label>
@@ -239,7 +239,7 @@ export default function MyFreelancerProfilePage() {
               type="checkbox"
               checked={form.showPhone}
               onChange={(e) => setForm({ ...form, showPhone: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-300 text-brand-600"
+              className="h-4 w-4 rounded border-slate-300 text-brand-primary accent-brand-primary"
             />
             <span>{t('freelancers.showPhone')}</span>
           </label>
@@ -248,7 +248,7 @@ export default function MyFreelancerProfilePage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-semibold text-white hover:bg-brand-primaryDark disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
           <span>{t('app.save')}</span>
@@ -273,7 +273,7 @@ export default function MyFreelancerProfilePage() {
                     <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
                       {req.fromUser?.email || ''}
                     </span>
-                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
+                    <span className="rounded-full bg-brand-primarySoft px-2.5 py-0.5 text-xs font-semibold text-brand-primaryDark">
                       {t(`freelancers.requestStatuses.${req.status}`)}
                     </span>
                   </div>

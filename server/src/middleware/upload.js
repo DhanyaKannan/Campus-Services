@@ -90,6 +90,14 @@ async function sanitizeAndEncodeImage(rawBuffer) {
 
 const uploadComplaintPhotos = upload.array('photos', MAX_FILES);
 const uploadFoodPhoto = upload.single('photo');
+const uploadProfilePhoto = upload.single('photo');
+const uploadCsvFile = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    files: 1,
+    fileSize: 2 * 1024 * 1024,
+  },
+}).single('file');
 
 module.exports = {
   MAX_FILES,
@@ -98,4 +106,6 @@ module.exports = {
   sanitizeAndEncodeImage,
   uploadComplaintPhotos,
   uploadFoodPhoto,
+  uploadProfilePhoto,
+  uploadCsvFile,
 };

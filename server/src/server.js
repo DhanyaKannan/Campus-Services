@@ -3,6 +3,8 @@ const { env } = require('./config/env');
 const { connectDB } = require('./config/db');
 const { startComplaintEscalationCron } = require('./services/complaintEscalationCron');
 const { startFoodRescueCron } = require('./services/foodRescueCron');
+const { startMessReminderCron } = require('./services/messReminderCron');
+const { startAttendanceCron } = require('./services/attendanceCron');
 
 async function start() {
   await connectDB();
@@ -11,6 +13,8 @@ async function start() {
   if (env.NODE_ENV !== 'test') {
     startComplaintEscalationCron();
     startFoodRescueCron();
+    startMessReminderCron();
+    startAttendanceCron();
   }
   app.listen(env.PORT, () => {
     // eslint-disable-next-line no-console
